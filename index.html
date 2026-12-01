@@ -4319,5 +4319,33 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
   document.addEventListener('click', (e) => { const t = e.target.closest('.tab'); if (t && t.dataset.view === 'usuarios') cargar().catch(() => {}); });
 })();
 </script>
+
+<!-- ===== Semah IT · Al firmar un acta de entrega, el equipo queda en Equipos activos con su empresa (se puede quitar borrando este bloque) ===== -->
+<script id="semah-entrega-firma-js">
+(() => {
+  // NexoIT ya pasa el equipo a "Equipos activos" al guardar el acta. Si eso no quedó guardado, al firmarse
+  // el servidor lo corrige: asignado a la persona, con la empresa del acta, y fuera de Laptops libres.
+  // Monitor hace lo mismo cada 5 minutos por si se firma desde Dropbox.
+  const g = (n) => { try { return eval(n); } catch (e) { return undefined; } };
+  async function aplicar() {
+    const sb = window.__sb; if (!sb) return;
+    const { data, error } = await sb.rpc('entregas_conciliar_ui');
+    if (error || !data || !data.aplicadas) return;
+    const S = g('Storage');
+    try { const eq = await S.get('equipos', null); if (Array.isArray(eq)) eval('equipo = eq'); } catch (e) {}
+    try { const lu = await S.get('laptops_usadas', null); if (Array.isArray(lu)) eval('usadas = lu'); } catch (e) {}
+    try { g('refreshEqUI')(); } catch (e) {} try { g('refreshLuUI')(); } catch (e) {}
+    const txt = (data.detalle || []).filter((d) => d.empresa).map((d) => `${d.serie} → ${d.usuario} · ${d.empresa}`).join(', ');
+    try { g('toast')(`Equipo en Equipos activos: ${txt}`); } catch (e) {}
+  }
+  const envolver = (nombre) => {
+    const f = window[nombre]; if (typeof f !== 'function' || f.__ent) return;
+    const w = async function () { const r = await f.apply(this, arguments); setTimeout(() => aplicar().catch(() => {}), 600); return r; };
+    w.__ent = true; window[nombre] = w;
+  };
+  const arrancar = () => { ['marcarFirmada', 'guardarFirma', 'revisarFirmas'].forEach(envolver); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(arrancar, 200)); else setTimeout(arrancar, 200);
+})();
+</script>
 </body>
 </html>
