@@ -4347,5 +4347,301 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(arrancar, 200)); else setTimeout(arrancar, 200);
 })();
 </script>
+
+<!-- ===== Semah IT · Usuarios: personas con equipo (Monitor) / sin equipo, y licencias por consola (se puede quitar borrando este bloque) ===== -->
+<style id="semah-pv2">
+#view-usuarios #userStats.pv2-oculto{display:none !important}
+#pv2{margin:0 0 14px;border:1px solid var(--rule);border-radius:10px;background:#fff;overflow:hidden}
+#pv2 .pv2-top{display:flex;flex-wrap:wrap;gap:14px 28px;padding:14px 16px 12px;border-bottom:1px solid var(--rule)}
+#pv2 .pv2-k{display:flex;flex-direction:column;gap:2px;min-width:120px}
+#pv2 .pv2-k b{font-size:24px;line-height:1;font-variant-numeric:tabular-nums}
+#pv2 .pv2-k span{font-size:11.5px;color:var(--ink-soft)}
+#pv2 .pv2-k.eq b{color:#2f6b45}
+#pv2 .pv2-k.wa b{color:#9a6a00}
+#pv2 .pv2-k.mu b{color:var(--ink-soft)}
+#pv2 .pv2-sep{width:1px;background:var(--rule);align-self:stretch}
+#pv2 table{width:100%;border-collapse:collapse;font-size:12.5px}
+#pv2 th{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);font-weight:600;text-align:right;padding:8px 12px 6px;background:#faf8f2}
+#pv2 th:first-child,#pv2 td:first-child{text-align:left}
+#pv2 td{padding:6px 12px;border-top:1px solid #f0ebe0;text-align:right;font-variant-numeric:tabular-nums}
+#pv2 td:first-child{font-weight:600}
+#pv2 tr.tot td{font-weight:700;background:#faf8f2}
+#pv2 td button{all:unset;cursor:pointer;padding:1px 8px;border-radius:999px;min-width:18px;text-align:center}
+#pv2 td button:hover,#pv2 td button:focus-visible{background:#efe9dc;outline:none}
+#pv2 td button[aria-pressed=true]{background:var(--ink);color:#fff}
+#pv2 td .z{color:#cfc8b8}
+#pv2 .pv2-bar{display:inline-block;width:70px;height:6px;border-radius:3px;background:#f3e4c6;overflow:hidden;vertical-align:middle;margin-left:8px}
+#pv2 .pv2-bar i{display:block;height:100%;background:#4f8a63}
+#pv2 .pv2-pie{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:9px 16px;border-top:1px solid var(--rule);font-size:11.5px;color:var(--ink-soft)}
+#pv2 .pv2-pie button{all:unset;cursor:pointer;text-decoration:underline;color:#7A6A55}
+#pv2 .pv2-pie button[aria-pressed=true]{color:var(--ink);font-weight:700;text-decoration:none}
+#pv2 .pv2-filtro{margin-left:auto;font-weight:600;color:var(--ink)}
+#pv2 .pv2-filtro button{margin-left:6px}
+/* licencias por consola */
+#licStats.pv2-lic{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+#licStats.pv2-lic .pl{border:1px solid var(--rule);border-radius:10px;background:#fff;padding:11px 13px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+#licStats.pv2-lic .pl:hover{border-color:#d8cdb6}
+#licStats.pv2-lic .pl.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
+#licStats.pv2-lic .pl-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+#licStats.pv2-lic .pl-h b{font-size:13px}
+#licStats.pv2-lic .pl-h span{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft)}
+#licStats.pv2-lic .pl-n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+#licStats.pv2-lic .pl-n small{font-size:13px;font-weight:500;color:var(--ink-soft)}
+#licStats.pv2-lic .pl-bar{height:7px;border-radius:4px;background:#eee7d8;overflow:hidden}
+#licStats.pv2-lic .pl-bar i{display:block;height:100%;background:#4f8a63}
+#licStats.pv2-lic .pl.mas .pl-bar i{background:#B0512C}
+#licStats.pv2-lic .pl-s{font-size:11.5px;color:var(--ink-soft)}
+#licStats.pv2-lic .pl-s .ok{color:#2f6b45;font-weight:600}
+#licStats.pv2-lic .pl-s .mal{color:#B0512C;font-weight:600}
+#licStats.pv2-lic .pl-s .lib{color:#9a6a00;font-weight:600}
+
+/* tabla de licencias */
+#licSeccion table.pv2-lt{table-layout:auto}
+#licSeccion table.pv2-lt thead th{font-size:10.5px;letter-spacing:.06em;background:#faf8f2}
+#licSeccion table.pv2-lt tr.grupo td{background:#f6f1e6!important;padding:9px 14px!important;font-size:12px;letter-spacing:.04em;border-top:1px solid var(--rule)}
+#licSeccion table.pv2-lt tr.grupo td b{font-size:12.5px;letter-spacing:.06em}
+#licSeccion table.pv2-lt tr.grupo td span{color:var(--ink-soft);font-weight:500;margin-left:10px;letter-spacing:0}
+#licSeccion table.pv2-lt tbody tr:not(.grupo):not(.pf-det)>td{padding:12px 14px;vertical-align:middle;border-bottom:1px solid #f0ebe0}
+#licSeccion .lt-n b{display:block;font-size:13.5px}
+#licSeccion .lt-n small{display:block;margin-top:3px;font-size:11.5px;color:var(--ink-soft)}
+#licSeccion .lt-u{min-width:300px}
+#licSeccion .lt-u .lt-l{display:flex;align-items:baseline;gap:8px;flex-wrap:nowrap;white-space:nowrap;margin-bottom:6px}
+#licSeccion .lt-u .lt-l b{font-size:17px;font-variant-numeric:tabular-nums}
+#licSeccion .lt-u .lt-l span{font-size:12px;color:var(--ink-soft)}
+#licSeccion .lt-u .lt-e{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;margin-left:auto}
+#licSeccion .lt-e.ok{background:#e3efe6;color:#2f6b45}
+#licSeccion .lt-e.lib{background:#fbf0d9;color:#8a5a00}
+#licSeccion .lt-e.mal{background:#f6e0d6;color:#9a3f1f}
+#licSeccion .lt-bar{height:7px;border-radius:4px;background:#eee7d8;overflow:hidden;margin-bottom:7px}
+#licSeccion .lt-bar i{display:block;height:100%;background:#4f8a63}
+#licSeccion .lt-bar.mal i{background:#B0512C}
+#licSeccion .lt-u .pf-btn{font-size:11.5px;padding:1px 9px 1px 7px}
+#licSeccion .lt-nt{font-size:11.5px;color:var(--ink-soft);line-height:1.45;max-width:340px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+#licSeccion .lt-nt.abierta{display:block;-webkit-line-clamp:unset}
+#licSeccion .lt-nt:empty::before{content:'—';color:#cfc8b8}
+#licSeccion td.lt-a{white-space:nowrap;text-align:right}
+#licSeccion td.lt-a button{padding:4px 10px;font-size:11.5px}
+#licSeccion td.lt-vacio{padding:10px 14px!important;font-size:12px;color:var(--ink-soft)}
+@media (max-width:760px){#licSeccion .lt-u{min-width:180px}#licSeccion th.lt-hn,#licSeccion td.lt-ntd{display:none}}
+/* tabla de usuarios */
+#userTbody .pv2-eq{display:block;margin-top:3px;font-size:10.5px;font-weight:500;color:var(--ink-soft);white-space:nowrap}
+#userTbody .pv2-eq i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px;background:#c9bfaa}
+#userTbody .pv2-eq.mon i{background:#4f8a63}
+#userTbody .pv2-eq.sin i{background:#d9a441}
+#userTbody .pv2-eq.mon{color:#2f6b45}
+#userTbody .pv2-area{display:inline-block;margin-left:6px;font-size:10px;padding:0 6px;border-radius:999px;border:1px dashed var(--rule);color:var(--ink-soft);font-weight:500;vertical-align:1px}
+@media (max-width:700px){#pv2 .pv2-sep{display:none}#pv2 th:nth-child(6),#pv2 td:nth-child(6){display:none}}
+</style>
+<script id="semah-pv2-js">
+(() => {
+  // Usuarios se lee en tres grupos:
+  //  · Personas con equipo: se cruzan con MeshCentral/Monitor (el equipo tiene nombre de PC = tiene agente).
+  //  · Usuarios sin equipo: cuentas de la empresa (Gmail/Dropbox) que no manejan equipo. No son un pendiente.
+  //  · Cuentas de área: recepción, ventas, soporte… cuentan aparte, no como personas.
+  // Licencias: una tarjeta por consola (Google Haus, Google Semah…), en uso / contratadas.
+  const g = (n) => { try { return eval(n); } catch (e) { return undefined; } };
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const sinAc = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const nom = (u) => ((u.nombre || '') + ' ' + (u.apellido || '')).replace(/\s+/g, ' ').trim();
+  // cuentas de un área o de la empresa (no de una persona): por el nombre, salvo que estén marcadas a mano
+  const AREA = /\b(recepci\w*|sucursal|cobros|scaner|scanner|ventas|postventa|administraci\w*|gestion|soporte|proveedor\w*|storage|bodega|caja|contabilidad|compras|oficina|tesoreria|it|asistente|info|mercadeo|telemercadeo|marketing|legal|aviso|funeraria|admin|intranet|planilla|backup|promotora|departamento|ventanilla|haus|semah|almacenajes|colinas|docusafe|panama)\b/;
+  const esArea = (u) => u.tipoCuenta === 'Grupo' || (u.tipoCuenta !== 'Personal' && AREA.test(sinAc(nom(u))));   // la marca manual (→ Personal / → Grupo) gana
+  const gm = (u) => { const f = g('tieneGmail'); return typeof f === 'function' ? !!f(u) : false; };
+  const db = (u) => { const f = g('tieneDropbox'); return typeof f === 'function' ? !!f(u) : false; };
+  const S = { modo: '', emp: '' };   // modo: monitor | sinagente | sinequipo | area | coneq
+
+  // ---------- quién tiene equipo ----------
+  function indice() {
+    const us = g('usuarios') || [], eq = (g('equipo') || []).filter((e) => (e.estado || 'Asignado') !== 'Libre');
+    const porId = new Map(), porNom = new Map();
+    eq.forEach((e) => {
+      if (e.usuarioId) (porId.get(e.usuarioId) || porId.set(e.usuarioId, []).get(e.usuarioId)).push(e);
+      const k = sinAc(e.usuario); if (k) (porNom.get(k) || porNom.set(k, []).get(k)).push(e);
+    });
+    const eqDe = (u) => { const a = porId.get(u.id) || []; if (a.length) return a; return esArea(u) ? [] : (porNom.get(sinAc(nom(u))) || []); };
+    // una persona = sus cuentas con el mismo nombre (p. ej. Gmail en Semah y en Haus)
+    const personas = new Map();
+    us.forEach((u) => {
+      const k = esArea(u) ? 'a:' + u.id : 'p:' + sinAc(nom(u)) + '|' + (u.empresa || '');
+      const p = personas.get(k) || personas.set(k, { k, area: esArea(u), empresa: u.empresa || 'Sin empresa', cuentas: [], eq: [] }).get(k);
+      p.cuentas.push(u); eqDe(u).forEach((e) => { if (!p.eq.includes(e)) p.eq.push(e); });
+    });
+    const P = [...personas.values()];
+    P.forEach((p) => { p.tipo = p.area ? 'area' : !p.eq.length ? 'sinequipo' : p.eq.some((e) => e.hostname) ? 'monitor' : 'sinagente'; });
+    const porCuenta = new Map(); P.forEach((p) => p.cuentas.forEach((u) => porCuenta.set(u.id, p)));
+    return { P, porCuenta, eq };
+  }
+  let IX = null;
+  const ix = () => (IX = indice());
+
+  // ---------- panel ----------
+  function panel() {
+    const vu = document.getElementById('view-usuarios'), stats = document.getElementById('userStats'); if (!vu || !stats) return;
+    stats.classList.add('pv2-oculto');
+    let box = document.getElementById('pv2');
+    if (!box) { box = document.createElement('div'); box.id = 'pv2'; stats.before(box); }
+    const { P } = ix(), EMP = [...(g('EMPRESAS') || [])]; P.forEach((p) => { if (!EMP.includes(p.empresa)) EMP.push(p.empresa); });
+    const cuenta = (lista, t) => lista.filter((p) => t === 'coneq' ? (p.tipo === 'monitor' || p.tipo === 'sinagente') : p.tipo === t).length;
+    const fila = (emp, lista, tot) => {
+      const ce = cuenta(lista, 'coneq'), mo = cuenta(lista, 'monitor');
+      const btn = (t, n) => n ? `<button type="button" data-e="${esc(tot ? '' : emp)}" data-m="${t}" aria-pressed="${S.modo === t && S.emp === (tot ? '' : emp)}">${n}</button>` : '<span class="z">0</span>';
+      return `<tr class="${tot ? 'tot' : ''}"><td>${esc(emp)}</td><td>${btn('coneq', ce)}<span class="pv2-bar" title="${mo} de ${ce} con agente"><i style="width:${ce ? Math.round(mo / ce * 100) : 0}%"></i></span></td><td>${btn('monitor', mo)}</td><td>${btn('sinagente', cuenta(lista, 'sinagente'))}</td><td>${btn('sinequipo', cuenta(lista, 'sinequipo'))}</td><td>${btn('area', cuenta(lista, 'area'))}</td></tr>`;
+    };
+    const emps = EMP.filter((e) => P.some((p) => p.empresa === e));
+    const ce = cuenta(P, 'coneq'), mo = cuenta(P, 'monitor');
+    const libres = (g('usadas') || []).length;
+    const sinDueno = (IX.eq || []).filter((e) => !P.some((p) => p.eq.includes(e))).length;
+    const ETQ = { coneq: 'con equipo', monitor: 'con agente en Monitor', sinagente: 'con equipo sin agente', sinequipo: 'sin equipo', area: 'cuentas de área' };
+    box.innerHTML = `<div class="pv2-top">
+        <div class="pv2-k eq"><b>${ce}</b><span>personas con equipo</span></div>
+        <div class="pv2-k"><b>${mo}</b><span>con agente en Mesh / Monitor</span></div>
+        <div class="pv2-k wa"><b>${ce - mo}</b><span>equipo sin agente</span></div>
+        <div class="pv2-sep"></div>
+        <div class="pv2-k mu"><b>${cuenta(P, 'sinequipo')}</b><span>usuarios sin equipo<br>(solo cuenta de la empresa)</span></div>
+        <div class="pv2-k mu"><b>${cuenta(P, 'area')}</b><span>cuentas de área</span></div>
+      </div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Empresa</th><th>Con equipo</th><th>Con agente</th><th>Sin agente</th><th>Sin equipo</th><th>Cuentas de área</th></tr></thead><tbody>
+        ${emps.map((e) => fila(e, P.filter((p) => p.empresa === e))).join('')}${fila('Total', P, true)}
+      </tbody></table></div>
+      <div class="pv2-pie">
+        <span>Personas = cuentas con el mismo nombre juntas. Con agente = su equipo aparece en MeshCentral.</span>
+        ${sinDueno ? `<span>${sinDueno} equipo${sinDueno > 1 ? 's' : ''} compartido${sinDueno > 1 ? 's' : ''} o servidor${sinDueno > 1 ? 'es' : ''} sin persona</span>` : ''}
+        ${libres ? `<span>${libres} en Laptops libres</span>` : ''}
+        <button type="button" data-lf="solicitado">Gmail solicitado</button><button type="button" data-lf="revisar">Cuentas por revisar</button>
+        ${S.modo || S.emp ? `<span class="pv2-filtro">Viendo: ${esc(S.emp || 'todas')} · ${esc(ETQ[S.modo] || 'todos')}<button type="button" data-limpiar="1">quitar filtro</button></span>` : ''}
+      </div>`;
+    box.querySelectorAll('td button').forEach((b) => b.onclick = () => {
+      const m = b.dataset.m, e = b.dataset.e;
+      if (S.modo === m && S.emp === e) { S.modo = ''; S.emp = ''; } else { S.modo = m; S.emp = e; }
+      const ef = document.getElementById('userEmpresaFilter'), lf = document.getElementById('userLicFilter'), q = document.getElementById('userSearch');
+      if (ef) ef.value = S.emp; if (lf) lf.value = ''; if (q) q.value = '';
+      window.renderUserTable(); panel();
+      document.getElementById('userTbody')?.closest('.table-scroll')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    box.querySelectorAll('[data-lf]').forEach((b) => b.onclick = () => { S.modo = ''; S.emp = ''; const lf = document.getElementById('userLicFilter'); if (lf) { lf.value = b.dataset.lf; lf.dispatchEvent(new Event('change')); } panel(); });
+    const lim = box.querySelector('[data-limpiar]'); if (lim) lim.onclick = () => { S.modo = ''; S.emp = ''; const ef = document.getElementById('userEmpresaFilter'); if (ef) ef.value = ''; window.renderUserTable(); panel(); };
+  }
+
+  // ---------- tabla ----------
+  function decorarTabla() {
+    if (!IX) ix();
+    const us = g('usuarios') || [];
+    document.querySelectorAll('#userTbody tr').forEach((tr) => {
+      const b = tr.querySelector('button[onclick^="editUser("]'); if (!b) return;
+      const id = (b.getAttribute('onclick').match(/editUser\('([^']+)'\)/) || [])[1]; const p = IX.porCuenta.get(id);
+      if (S.modo && (!p || (S.modo === 'coneq' ? !(p.tipo === 'monitor' || p.tipo === 'sinagente') : p.tipo !== S.modo))) { tr.remove(); return; }
+      const td = tr.children[0]; if (!td || td.dataset.pv2 || !p) return; td.dataset.pv2 = '1';
+      if (p.area) { const s = document.createElement('span'); s.className = 'pv2-area'; s.textContent = 'cuenta de área'; td.querySelector('b')?.after(s); }
+      p.eq.forEach((e) => {
+        const s = document.createElement('span'); s.className = 'pv2-eq ' + (e.hostname ? 'mon' : 'sin');
+        s.innerHTML = '<i></i>'; s.append(e.hostname ? `${e.hostname} · en Monitor` : `${[e.fabricante, e.equipo].filter(Boolean).join(' ') || e.tipo || 'Equipo'} · sin agente`);
+        s.title = `${e.tipo || 'Equipo'} · serie ${e.serie || 's/n'}${e.hostname ? ' · aparece en MeshCentral y Monitor' : ' · no aparece en MeshCentral: falta instalar el agente'}`;
+        td.appendChild(s);
+      });
+    });
+    // encabezado de cada empresa: personas con equipo / sin equipo / área
+    document.querySelectorAll('#userTbody tr.grupo td').forEach((td) => {
+      const emp = (g('EMPRESAS') || []).find((e) => td.textContent.trim().toUpperCase().startsWith(e.toUpperCase())); if (!emp || td.dataset.pv2) return; td.dataset.pv2 = '1';
+      const L = IX.P.filter((p) => p.empresa === emp), c = (t) => L.filter((p) => p.tipo === t).length;
+      td.textContent = `${emp.toUpperCase()}  ·  ${c('monitor') + c('sinagente')} con equipo (${c('monitor')} en Monitor)  ·  ${c('sinequipo')} sin equipo  ·  ${c('area')} cuentas de área`;
+    });
+    // si un filtro deja una empresa vacía, quitar su encabezado
+    document.querySelectorAll('#userTbody tr.grupo').forEach((tr) => { const n = tr.nextElementSibling; if (S.modo && (!n || n.classList.contains('grupo'))) tr.remove(); });
+    if (S.modo && !document.querySelector('#userTbody tr')) document.getElementById('userTbody').innerHTML = '<tr><td colspan="6" class="empty">Sin resultados.</td></tr>';
+  }
+
+  // ---------- licencias por consola ----------
+  const GW_DE = { 'Haus': 'Haus', 'SG. Investment': 'Semah', 'Colinas': 'Colinas', 'Almacenajes': 'Almacenajes' };
+  const DBX_EMP = {};   // Dropbox: cada licencia cuenta a las personas de su empresa (igual que la tabla)
+  const usoDe = (l, otro) => { const f = window.enUsoLic; try { const v = typeof f === 'function' ? f(l) : null; return v == null ? otro() : v; } catch (e) { return otro(); } };
+  function licencias() {
+    const box = document.getElementById('licStats'); if (!box) return;
+    const L = g('licenses') || [], us = g('usuarios') || [], sel = (document.getElementById('licEmpresaFilter') || {}).value || '';
+    const pools = L.map((l) => {
+      const txt = sinAc((l.nombre || '') + ' ' + (l.proveedor || '')), esG = /google|gmail|workspace/.test(txt), esD = /dropbox/.test(txt);
+      if (!esG && !esD) return null;
+      let uso, quien, alcance;
+      if (esG) { const gw = GW_DE[l.empresa] || l.empresa; uso = usoDe(l, () => us.filter((u) => gm(u) && (u.googleWorkspace || '') === gw).length); quien = 'Google · ' + (gw === 'Semah' ? 'Semah' : l.empresa); alcance = (l.empresasIncluidas || []).length > 1 ? l.empresasIncluidas.join(', ') : l.empresa; }
+      else { const emps = DBX_EMP[l.empresa] || [l.empresa]; uso = usoDe(l, () => us.filter((u) => db(u) && u.empresa === l.empresa).length); quien = 'Dropbox · ' + l.empresa; alcance = emps.join(', '); }
+      const con = parseInt(l.asientos) || 0;
+      return { l, quien, alcance, uso, con, prov: esG ? 'Gmail' : 'Dropbox' };
+    }).filter(Boolean).sort((a, b) => a.prov.localeCompare(b.prov) || b.con - a.con);
+    box.className = 'stats pv2-lic';
+    box.innerHTML = pools.map((p) => {
+      const dif = p.con - p.uso, mas = dif < 0;
+      const est = !p.con ? '' : dif === 0 ? '<span class="ok">todas en uso</span>' : mas ? `<span class="mal">${-dif} asignada${-dif > 1 ? 's' : ''} de más</span> · revisa la consola` : `<span class="lib">${dif} libre${dif > 1 ? 's' : ''}</span>`;
+      return `<div class="pl${mas ? ' mas' : ''}${sel && sel === p.l.empresa ? ' sel' : ''}" data-e="${esc(p.l.empresa)}" title="Personas de ${esc(p.alcance)} con ${p.prov} en NexoIT, contra lo contratado en la consola">
+        <div class="pl-h"><b>${esc(p.quien)}</b><span>${p.prov}</span></div>
+        <div class="pl-n">${p.uso}<small> / ${p.con} en uso</small></div>
+        <div class="pl-bar"><i style="width:${p.con ? Math.min(100, Math.round(p.uso / p.con * 100)) : 0}%"></i></div>
+        <div class="pl-s">${est}${p.alcance !== p.l.empresa ? ` · ${esc(p.alcance)}` : ''}</div></div>`;
+    }).join('');
+    box.querySelectorAll('.pl').forEach((c) => c.onclick = () => { try { window.filtrarLicEmpresa(c.dataset.e); } catch (e) {} });
+    const h = document.querySelector('#licSeccion .ls-head'); if (h) h.innerHTML = '<h3>Licencias</h3><span>Una tarjeta por consola: en uso según NexoIT / contratadas · clic para ver sus detalles</span>';
+  }
+
+
+  // ---------- tabla de licencias: una fila clara por licencia ----------
+  function tablaLic() {
+    const tb = document.getElementById('licTbody'); if (!tb) return;
+    const tabla = tb.closest('table'); tabla.classList.add('pv2-lt');
+    const th = tabla.querySelector('thead tr');
+    if (th && !th.dataset.pv2) { th.dataset.pv2 = '1'; th.innerHTML = '<th>Licencia</th><th>Uso</th><th class="lt-hn">Notas</th><th></th>'; }
+    const L = g('licenses') || [], eqs = g('equipo') || [], us = g('usuarios') || [];
+    tb.querySelectorAll('tr').forEach((tr) => {
+      if (tr.dataset.pv2) return;
+      if (tr.classList.contains('pf-det')) { const td = tr.firstElementChild; if (td) td.colSpan = 4; return; }
+      if (tr.classList.contains('grupo')) {
+        tr.dataset.pv2 = '1'; const td = tr.firstElementChild; td.colSpan = 4;
+        const emp = (g('EMPRESAS') || []).find((e) => td.textContent.trim().toUpperCase().startsWith(e.toUpperCase())) || td.textContent.split('·')[0].trim();
+        const ne = eqs.filter((e) => e.empresa === emp).length, nu = us.filter((u) => u.empresa === emp).length;
+        td.innerHTML = `<b>${esc(String(emp).toUpperCase())}</b><span>${ne} equipos · ${nu} cuentas</span>`;
+        return;
+      }
+      const tds = [...tr.children];
+      if (tds.length === 1) {   // empresa sin licencia propia
+        tr.dataset.pv2 = '1'; tds[0].colSpan = 4; tds[0].className = 'lt-vacio';
+        const emp = (tr.previousElementSibling?.textContent || '').trim().split(/\s/)[0];
+        const usa = L.filter((l) => (l.empresasIncluidas || []).some((e) => e.toUpperCase() === emp.toUpperCase()));
+        tds[0].textContent = usa.length ? `Usa ${usa.map((l) => l.nombre).join(', ')} (compartida, en ${usa.map((l) => l.empresa).join(', ')}).` : 'Sin licencias propias registradas.';
+        return;
+      }
+      const b = tr.querySelector('button[onclick^="editLic("]'); if (!b || tds.length < 9) return;
+      const id = (b.getAttribute('onclick').match(/editLic\('([^']+)'\)/) || [])[1]; const l = L.find((x) => x.id === id); if (!l) return;
+      tr.dataset.pv2 = '1';
+      const con = parseInt(l.asientos) || 0, uso = (() => { try { return window.enUsoLic(l); } catch (e) { return null; } })();
+      const pill = tds[3].querySelector('.pf-btn');
+      const extra = [l.proveedor, l.frecuencia, l.costo ? 'Costo ' + l.costo : ''].filter((x) => x && x !== '—').join(' · ');
+      const cN = document.createElement('td'); cN.className = 'lt-n'; cN.innerHTML = `<b>${esc(l.nombre)}</b><small>${esc(extra)}${(l.empresasIncluidas || []).length > 1 ? ' · compartida: ' + esc(l.empresasIncluidas.join(', ')) : ''}</small>`;
+      const cU = document.createElement('td'); cU.className = 'lt-u';
+      if (uso == null) cU.innerHTML = `<div class="lt-l"><b>${con || '—'}</b><span>contratadas</span></div>`;
+      else {
+        const dif = con - uso, est = !con ? '' : dif === 0 ? '<span class="lt-e ok">todas en uso</span>' : dif > 0 ? `<span class="lt-e lib">${dif} libre${dif > 1 ? 's' : ''}</span>` : `<span class="lt-e mal">${-dif} de más</span>`;
+        cU.innerHTML = `<div class="lt-l"><b>${uso}</b><span>en uso de ${con || '—'} contratadas</span>${est}</div><div class="lt-bar${dif < 0 ? ' mal' : ''}"><i style="width:${con ? Math.min(100, Math.round(uso / con * 100)) : 0}%"></i></div>`;
+      }
+      if (pill) { pill.title = 'Ver quién usa esta licencia'; cU.appendChild(pill); }
+      const cT = document.createElement('td'); cT.className = 'lt-ntd'; const nt = document.createElement('div'); nt.className = 'lt-nt'; nt.textContent = l.notas || ''; nt.title = l.notas ? 'Clic para ver la nota completa' : ''; nt.onclick = () => nt.classList.toggle('abierta'); cT.appendChild(nt);
+      const cA = tds[8]; cA.className = 'lt-a';
+      tr.replaceChildren(cN, cU, cT, cA);
+    });
+  }
+
+  // ---------- enganches ----------
+  function enganchar() {
+    const t = window.renderUserTable; if (typeof t === 'function' && !t.__pv2) { const w = function () { const r = t.apply(this, arguments); try { ix(); decorarTabla(); } catch (e) { console.warn(e); } return r; }; w.__pv2 = true; window.renderUserTable = w; }
+    const s = window.renderUserStats; if (typeof s === 'function' && !s.__pv2) { const w = function () { const r = s.apply(this, arguments); try { panel(); } catch (e) { console.warn(e); } return r; }; w.__pv2 = true; window.renderUserStats = w; }
+    const lt = window.renderLicTable; if (typeof lt === 'function' && !lt.__pv2) { const w = function () { const r = lt.apply(this, arguments); try { tablaLic(); } catch (e) { console.warn(e); } return r; }; w.__pv2 = true; window.renderLicTable = w; }
+    const l = window.renderLicStats; if (typeof l === 'function' && !l.__pv2) { const w = function () { const r = l.apply(this, arguments); try { licencias(); } catch (e) { console.warn(e); } return r; }; w.__pv2 = true; window.renderLicStats = w; }
+  }
+  const arrancar = () => {
+    enganchar(); setTimeout(enganchar, 1500); setTimeout(enganchar, 4000);   // otros bloques también envuelven estas funciones
+    const pintar = () => { try { panel(); licencias(); window.renderUserTable(); window.renderLicTable(); } catch (e) {} };
+    setTimeout(pintar, 4200);
+    document.addEventListener('click', (e) => { const t = e.target.closest('.tab'); if (t && t.dataset.view === 'usuarios') setTimeout(pintar, 60); });
+    const ef = document.getElementById('userEmpresaFilter'); if (ef) ef.addEventListener('change', () => { S.emp = ef.value; if (!ef.value) S.modo = ''; setTimeout(panel, 0); });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(arrancar, 150)); else setTimeout(arrancar, 150);
+})();
+</script>
 </body>
 </html>
