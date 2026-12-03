@@ -3195,7 +3195,12 @@ async function init(){
     const tipoTxt = Object.entries(tipos).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t, n]) => `${t} ${n}`).join(' · ');
     const emps = new Set(us.map((u) => u.empresa).filter(Boolean)).size;
     const renov = ln.filter((l) => (l.accion || 'Renovar') === 'Renovar').length;
-    const K = [['Equipos activos', eq.length, tipoTxt, 'equipos'], ['Usuarios', us.length, `en ${plural(emps, 'empresa', 'empresas')}`, 'usuarios'],
+    // Personas (no cuentas): con equipo / solo con cuenta / cuentas de área — mismo cálculo que la pestaña Usuarios
+    const PX = typeof window.__nxPersonas === 'function' ? window.__nxPersonas() : null;
+    const pc = (t) => PX ? PX.P.filter((p) => t === 'coneq' ? (p.tipo === 'monitor' || p.tipo === 'sinagente') : p.tipo === t).length : 0;
+    const eqDePersona = PX ? new Set(PX.P.filter((p) => !p.area).flatMap((p) => p.eq)).size : 0;
+    const K = [['Equipos activos', eq.length, PX ? `${eqDePersona} de personas · ${eq.length - eqDePersona} compartidos o servidores` : tipoTxt, 'equipos'],
+      PX ? ['Personas con equipo', pc('coneq'), `${pc('monitor')} con agente · aparte: ${pc('sinequipo')} solo con correo, ${pc('area')} cuentas de área`, 'usuarios'] : ['Usuarios', us.length, `en ${plural(emps, 'empresa', 'empresas')}`, 'usuarios'],
       ['Correos activos', corr, 'con licencia en Google' + (S.extra.correos ? ` · ${fmt.format(S.extra.correos)} de exempleados en historial` : ''), 'usuarios'],
       ['Líneas celulares', ln.length, `${renov} a renovar`, 'lineas']];
     if (S.extra.ipads != null) K.push(['iPads y tablets', S.extra.ipads, 'registradas', 'equipos']);
@@ -3211,7 +3216,8 @@ async function init(){
     const mv = arr('movs').filter((m) => ym(m.fecha) === S.mes && (!S.emp || m.empresa === S.emp));
     const n = (k) => mv.filter((m) => clase(m) === k).length;
     const d = { e: n('Entrada'), s: n('Salida'), c: n('Cambio'), a: n('Activos'), pf: mv.filter((m) => m.pendienteFirma).length };
-    const us = arr('usuarios').filter((u) => !S.emp || u.empresa === S.emp).length;
+    const PX = typeof window.__nxPersonas === 'function' ? window.__nxPersonas() : null;
+    const us = PX ? PX.P.filter((p) => (p.tipo === 'monitor' || p.tipo === 'sinagente') && (!S.emp || p.empresa === S.emp)).length : arr('usuarios').filter((u) => !S.emp || u.empresa === S.emp).length;
     const eqN = arr('equipo').filter((x) => !S.emp || x.empresa === S.emp).length;
     const net = d.e - d.s;
     document.getElementById('r-mesl').textContent = cap(nomMes(S.mes));
@@ -3222,7 +3228,7 @@ async function init(){
     s += `<path d="${pOut}" stroke="${C.Salida}" stroke-opacity=".18" stroke-width="${Math.min(30, 8 + d.s * 3)}" fill="none" stroke-linecap="round"/>`;
     s += `<path d="${pAct}" stroke="${C.Activos}" stroke-opacity=".15" stroke-width="${Math.min(26, 6 + d.a * 3)}" fill="none" stroke-linecap="round"/>`;
     s += `<circle class="core" cx="310" cy="130" r="60" fill="url(#r360g)" stroke="#F47B30" stroke-width="2"/>`;
-    s += `<text x="310" y="124" text-anchor="middle" font-size="26" font-weight="800" fill="#22303A">${fmt.format(us)}</text><text x="310" y="142" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5B6B72">USUARIOS</text><text x="310" y="158" text-anchor="middle" font-size="11" fill="#5B6B72">${fmt.format(eqN)} equipos</text>`;
+    s += `<text x="310" y="124" text-anchor="middle" font-size="26" font-weight="800" fill="#22303A">${fmt.format(us)}</text><text x="310" y="142" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5B6B72">${PX ? 'CON EQUIPO' : 'USUARIOS'}</text><text x="310" y="158" text-anchor="middle" font-size="11" fill="#5B6B72">${fmt.format(eqN)} equipos</text>`;
     s += `<text x="70" y="114" text-anchor="middle" font-size="30" font-weight="800" fill="${C.Entrada}">${d.e}</text><text x="70" y="156" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5B6B72">ENTRARON</text>`;
     s += `<text x="552" y="114" text-anchor="middle" font-size="30" font-weight="800" fill="${C.Salida}">${d.s}</text><text x="552" y="156" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5B6B72">SALIERON</text>`;
     s += `<text x="310" y="26" text-anchor="middle" font-size="12" font-weight="700" fill="${C.Cambio}">↻ ${plural(d.c, 'cambio', 'cambios')} de equipo</text>`;
@@ -4473,6 +4479,7 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
   }
   let IX = null;
   const ix = () => (IX = indice());
+  window.__nxPersonas = () => ix();   // Resumen usa el mismo conteo de personas
 
   // ---------- panel ----------
   function panel() {
@@ -4635,7 +4642,7 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
   }
   const arrancar = () => {
     enganchar(); setTimeout(enganchar, 1500); setTimeout(enganchar, 4000);   // otros bloques también envuelven estas funciones
-    const pintar = () => { try { panel(); licencias(); window.renderUserTable(); window.renderLicTable(); } catch (e) {} };
+    const pintar = () => { try { window.renderLicStats(); panel(); window.renderUserTable(); window.renderLicTable(); } catch (e) {} };
     setTimeout(pintar, 4200);
     document.addEventListener('click', (e) => { const t = e.target.closest('.tab'); if (t && t.dataset.view === 'usuarios') setTimeout(pintar, 60); });
     const ef = document.getElementById('userEmpresaFilter'); if (ef) ef.addEventListener('change', () => { S.emp = ef.value; if (!ef.value) S.modo = ''; setTimeout(panel, 0); });
