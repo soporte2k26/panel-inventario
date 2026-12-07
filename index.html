@@ -311,7 +311,7 @@
     <!-- LAPTOPS DISPONIBLES VIEW -->
     <div id="view-usadas" style="display:none;">
       <div class="stats" id="luStats"></div>
-      <div class="eq-resumen" id="luNota">Laptops sin usuario, disponibles para asignar. No cuentan en Equipos activos. Al usar <b>Asignar</b>, la laptop pasa a Equipos activos con su nuevo usuario.</div>
+      <div class="eq-resumen" id="luNota">Laptops sin usuario. No cuentan en Equipos activos. Al usar <b>Asignar</b>, la laptop pasa a Equipos activos con su nuevo usuario. Las que <b>requieren reparación</b> no se pueden asignar: quedan para un posible descarte.</div>
       <div class="controls">
         <select id="luEmpresaFilter" aria-label="Empresa"><option value="">Todas las empresas</option></select>
         <select id="luEtapaFilter" aria-label="Condición"><option value="">Todas las condiciones</option></select>
@@ -1186,16 +1186,19 @@ document.getElementById('btnAddLn').onclick = ()=>openLnModal(null);
 /* ---------- LAPTOPS DISPONIBLES ---------- */
 let usadas = [];
 const LU_CONDICION = ['Buena','Por revisar','Requiere reparación'];
+// Las que requieren reparación no están disponibles para asignar: quedan como posible descarte
+const luAsignable = x => x.condicion !== 'Requiere reparación';
+window.luAsignable = luAsignable;
 
 function renderLuStats(){
   const empF = document.getElementById('luEmpresaFilter').value;
   const base = empF ? usadas.filter(x=>x.empresa===empF) : usadas;
   const c = k => base.filter(x=>x.condicion===k).length;
   document.getElementById('luStats').innerHTML = `
-    <div class="stat"><div class="num">${base.length}</div><div class="lbl">Laptops disponibles</div></div>
+    <div class="stat"><div class="num">${base.filter(luAsignable).length}</div><div class="lbl">Disponibles para asignar</div></div>
     <div class="stat"><div class="num">${c('Buena')}</div><div class="lbl">Listas para asignar</div></div>
     <div class="stat"><div class="num">${c('Por revisar')}</div><div class="lbl">Por revisar</div></div>
-    <div class="stat"><div class="num">${c('Requiere reparación')}</div><div class="lbl">Requieren reparación</div></div>
+    <div class="stat"><div class="num" style="color:var(--rust)">${c('Requiere reparación')}</div><div class="lbl">Para posible descarte</div></div>
   `;
 }
 function renderLuTable(){
@@ -1217,10 +1220,10 @@ function renderLuTable(){
       <td><span class="tag">${esc(x.empresa||'—')}</span></td>
       <td>${esc(x.ultimoUsuario||'—')}</td>
       <td style="font-size:11px;">${esc(x.procedencia||'—')}</td>
-      <td><span class="tag ${x.condicion==='Buena'?'':'rust'}">${esc(x.condicion||'—')}</span></td>
+      <td><span class="tag ${x.condicion==='Buena'?'':'rust'}">${esc(x.condicion||'—')}</span>${luAsignable(x)?'':'<div style="font-size:10.5px;color:var(--rust);margin-top:3px;">Posible descarte · no se asigna</div>'}</td>
       <td style="font-size:11px;">${esc(x.notas||'')}</td>
       <td class="row-actions">
-        <button onclick="asignarLu('${x.id}')">Asignar</button>
+        ${luAsignable(x) ? `<button onclick="asignarLu('${x.id}')">Asignar</button>` : ''}
         <button class="secondary" onclick="editLu('${x.id}')">Editar</button>
         <button class="danger" onclick="delLu('${x.id}')">Eliminar</button>
       </td>
@@ -1725,7 +1728,7 @@ function aplicarFichaEntrada(p){
 function openMovModal(tipo, pre={}){
   const ent = tipo==='Entrada';
   const lista = ent
-    ? usadas.map(x=>`<option value="lu:${x.id}">${esc(x.equipo)} · ${esc(x.serie||'sin serie')} · ${esc(x.empresa||'')} (${esc(x.condicion||'')})</option>`).join('') + '<option value="otro">Otro equipo (no está en Laptops disponibles)</option>'
+    ? usadas.filter(luAsignable).map(x=>`<option value="lu:${x.id}">${esc(x.equipo)} · ${esc(x.serie||'sin serie')} · ${esc(x.empresa||'')} (${esc(x.condicion||'')})</option>`).join('') + '<option value="otro">Otro equipo (no está en Laptops disponibles)</option>'
     : [...equipo].sort((a,b)=>sinAcentos(a.usuario).localeCompare(sinAcentos(b.usuario),'es')).map(e=>`<option value="eq:${e.id}">${esc(e.usuario)} — ${esc(e.equipo||'')} · ${esc(e.serie||'')}</option>`).join('');
   const deptos = [...new Set(equipo.map(e=>e.departamento).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
   const estados = ent ? ENT_ESTADO : SAL_ESTADO;
@@ -3203,8 +3206,8 @@ async function init(){
       PX ? ['Personas con equipo', pc('coneq'), `${pc('monitor')} con agente · aparte: ${pc('sinequipo')} solo con correo, ${pc('area')} cuentas de área`, 'usuarios'] : ['Usuarios', us.length, `en ${plural(emps, 'empresa', 'empresas')}`, 'usuarios'],
       ['Correos activos', corr, 'con licencia en Google' + (S.extra.correos ? ` · ${fmt.format(S.extra.correos)} de exempleados en historial` : ''), 'usuarios'],
       ['Líneas celulares', ln.length, `${renov} a renovar`, 'lineas']];
-    if (S.extra.ipads != null) K.push(['iPads y tablets', S.extra.ipads, 'registradas', 'equipos']);
-    K.push(['Laptops libres', lu.length, 'listas para reasignar', 'usadas']);
+    const luOk = typeof window.luAsignable === 'function' ? lu.filter(window.luAsignable) : lu, luDesc = lu.length - luOk.length;
+    K.push(['Laptops libres', luOk.length, 'para asignar' + (luDesc ? ` · ${luDesc} para posible descarte` : ''), 'usadas']);
     const box = document.getElementById('r-hero'); box.replaceChildren();
     K.forEach(([l, v, s, tab], i) => {
       const k = document.createElement('div'); k.className = 'k' + (S.anim ? ' in' : ''); k.style.animationDelay = i * 60 + 'ms'; k.title = 'Abrir ' + l.toLowerCase();
