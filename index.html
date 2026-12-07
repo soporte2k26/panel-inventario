@@ -4228,6 +4228,15 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
 #faPanel .fa-grp button:hover,#faPanel .fa-grp button:focus-visible{background:#ecc8b8;outline:none}
 #faPanel .fa-ok{font-size:12.5px;color:#2f6b45}
 #faPanel .fa-pie{grid-column:1/-1;font-size:11.5px;color:var(--ink-soft)}
+#faPanel .fa-ch{display:inline-flex;align-items:stretch;margin:0 4px 4px 0;border-radius:999px;overflow:hidden}
+#faPanel .fa-grp .fa-ch button{margin:0;border-radius:0}
+#faPanel .fa-grp .fa-ch button.fa-x{padding:2px 7px;background:#efd2c4;color:#7d3418;font-size:10.5px}
+#faPanel .fa-grp .fa-ch button.fa-x:hover,#faPanel .fa-grp .fa-ch button.fa-x:focus-visible{background:#e2b9a6}
+#faPanel .fa-nag{grid-column:1/-1;border-top:1px dashed var(--rule);padding-top:8px}
+#faPanel .fa-nag>summary{cursor:pointer;font-size:12.5px;color:var(--ink-soft)}
+#faPanel .fa-nag .fa-grp .fa-ch button{background:#ecebe6;color:#55534c}
+#faPanel .fa-nag .fa-grp .fa-ch button.fa-x{background:#dedcd4;color:#55534c}
+#userTbody .fa-nap{background:#ecebe6;color:#55534c}
 </style>
 <script id="semah-2fa-js">
 (() => {
@@ -4242,7 +4251,24 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
     let v = null; try { v = await St.get('estado_2fa', null); } catch (e) {} try { delete window.__ver.estado_2fa; } catch (e) {}
     const mapa = new Map(); S.consolas = (v && v.consolas) || {};
     Object.entries(S.consolas).forEach(([con, d]) => (d.cuentas || []).forEach((c) => { const x = { ...c, consola: con }; mapa.set(c.correo, x); (c.alias || []).forEach((a) => { if (!mapa.has(a)) mapa.set(a, x); }); }));
+    let ex = null; try { ex = await St.get('excepciones_2fa', {}); } catch (e) {}
+    S.ex = (ex && typeof ex === 'object') ? ex : {};
     S.mapa = mapa; S.cargado = true; pintar();
+  }
+  // Cuentas que no usan doble factor a propósito (impresora/escáner, buzón compartido, sistema): no cuentan como pendientes
+  const exDe = (c) => c ? (S.ex || {})[c.correo] || (c.alias || []).map((a) => (S.ex || {})[a]).find(Boolean) || null : null;
+  window.__excepcion2fa = exDe;
+  async function guardarEx(correo, valor) {
+    const St = g('Storage'); if (!St) return;
+    let ex = {}; try { ex = (await St.get('excepciones_2fa', {})) || {}; } catch (e) {}
+    ex = { ...ex }; if (valor) ex[correo] = valor; else delete ex[correo];
+    if (await St.set('excepciones_2fa', ex)) { S.ex = ex; pintar(); try { toast(valor ? 'Marcada: no usa doble factor' : 'Vuelve a contar como pendiente'); } catch (e) {} }
+  }
+  async function marcarNoAplica(correo, nombre) {
+    const m = prompt(`¿Por qué ${nombre || correo} no usa doble factor?\n(ej.: Impresora / escáner, Buzón compartido, Cuenta de sistema)\n\nDejará de contar como pendiente aquí y en las alertas de Semah Monitor.`, 'Impresora / escáner');
+    if (m === null) return;
+    let por = ''; try { por = (await window.__sb.auth.getUser()).data.user?.email || ''; } catch (e) {}
+    await guardarEx(correo, { motivo: m.trim() || 'Sin motivo', por, en: new Date().toISOString() });
   }
   const de = (u) => S.mapa && u && u.correo ? S.mapa.get(String(u.correo).toLowerCase()) : null;
   window.__estado2fa = de;   // para otros bloques (filtros, Monitor)
@@ -4256,8 +4282,11 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
     if (vu.firstElementChild !== p) vu.insertBefore(p, vu.firstElementChild);   // arriba de todo en Usuarios
     const us = g('usuarios') || [];
     const empDe = (c) => { const u = us.find((x) => String(x.correo || '').toLowerCase() === c.correo || (c.alias || []).includes(String(x.correo || '').toLowerCase())); return u ? (u.empresa || 'Sin empresa') : 'No está en NexoIT'; };
+    const na = [];
     const partes = Object.entries(S.consolas).map(([con, d]) => {
-      const act = (d.cuentas || []).filter((c) => !c.suspendida && !c.archivada), faltan = act.filter((c) => !c.inscrito);
+      const vivas = (d.cuentas || []).filter((c) => !c.suspendida && !c.archivada);
+      const act = vivas.filter((c) => !exDe(c)), faltan = act.filter((c) => !c.inscrito);
+      na.push(...vivas.filter((c) => exDe(c)).map((c) => ({ ...c, consola: con })));
       const grupos = {}; faltan.forEach((c) => { const e = empDe(c); (grupos[e] = grupos[e] || []).push(c); });
       return { con, act: act.length, si: act.length - faltan.length, faltan, grupos, cuando: d.actualizado };
     });
@@ -4265,13 +4294,16 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
     const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
     p.innerHTML = `<summary><h4>Doble factor en Google</h4>
         <span class="fa-sum"><b>${T.si} de ${T.act}</b> cuentas activas <span class="fa-bar"><i style="width:${pct(T.si, T.act)}%"></i></span> · faltan <b>${T.act - T.si}</b></span>
-        ${partes.map((x) => `<span class="fa-sum">${esc(x.con)} ${x.si}/${x.act}</span>`).join('')}</summary>
+        ${partes.map((x) => `<span class="fa-sum">${esc(x.con)} ${x.si}/${x.act}</span>`).join('')}${na.length ? `<span class="fa-sum">· ${na.length} no aplica${na.length > 1 ? 'n' : ''}</span>` : ''}</summary>
       <div class="fa-cuerpo">${partes.map((x) => `<div class="fa-con"><h5>${esc(x.con)} <span>${x.si} de ${x.act} · faltan ${x.faltan.length}</span></h5>
           <span class="fa-bar" style="width:100%"><i style="width:${pct(x.si, x.act)}%"></i></span>
-          ${x.faltan.length ? Object.entries(x.grupos).sort((a, b) => b[1].length - a[1].length).map(([e, cs]) => `<div class="fa-grp"><div>${esc(e)} · ${cs.length}</div>${cs.map((c) => `<button type="button" data-c="${esc(c.correo)}" title="${esc(c.correo)}${c.ultimoAcceso ? ' · último acceso ' + esc(new Date(c.ultimoAcceso).toLocaleDateString('es-PA')) : ''}">${esc(c.nombre || c.correo.split('@')[0])}</button>`).join('')}</div>`).join('') : '<div class="fa-ok">Todas tienen doble factor ✓</div>'}
+          ${x.faltan.length ? Object.entries(x.grupos).sort((a, b) => b[1].length - a[1].length).map(([e, cs]) => `<div class="fa-grp"><div>${esc(e)} · ${cs.length}</div>${cs.map((c) => `<span class="fa-ch"><button type="button" data-c="${esc(c.correo)}" title="${esc(c.correo)}${c.ultimoAcceso ? ' · último acceso ' + esc(new Date(c.ultimoAcceso).toLocaleDateString('es-PA')) : ''}">${esc(c.nombre || c.correo.split('@')[0])}</button><button type="button" class="fa-x" data-na="${esc(c.correo)}" data-n="${esc(c.nombre || '')}" title="No usa doble factor a propósito (impresora, buzón compartido…): dejar de contarla">no aplica</button></span>`).join('')}</div>`).join('') : '<div class="fa-ok">Todas tienen doble factor ✓</div>'}
         </div>`).join('')}
+        ${na.length ? `<details class="fa-nag"><summary>No usan doble factor a propósito · ${na.length} (no cuentan como pendientes)</summary><div class="fa-grp">${na.map((c) => { const x = exDe(c) || {}; return `<span class="fa-ch"><button type="button" data-c="${esc(c.correo)}" title="${esc(c.correo)} · ${esc(c.consola)} · ${esc(x.motivo || '')}${x.por ? ' · marcó ' + esc(x.por) : ''}">${esc(c.nombre || c.correo.split('@')[0])} · ${esc(x.motivo || '')}</button><button type="button" class="fa-x" data-quitar="${esc(c.correo)}" title="Volver a contarla como pendiente">quitar</button></span>`; }).join('')}</div></details>` : ''}
         <div class="fa-pie">Leído de las consolas de Google ${partes.map((x) => esc(x.con) + ' ' + esc(hace(x.cuando))).join(' · ')} · se actualiza cada 6 horas · Monitor recibe una alerta por consola mientras falten cuentas.</div>
       </div>`;
+    p.querySelectorAll('button[data-na]').forEach((b) => b.onclick = () => marcarNoAplica(b.dataset.na, b.dataset.n));
+    p.querySelectorAll('button[data-quitar]').forEach((b) => b.onclick = () => { if (confirm(`¿${b.dataset.quitar} vuelve a contar como pendiente de doble factor?`)) guardarEx(b.dataset.quitar, null); });
     p.querySelectorAll('button[data-c]').forEach((b) => b.onclick = () => {
       const q = document.getElementById('userSearch'), e = document.getElementById('userEmpresaFilter'), l = document.getElementById('userLicFilter');
       if (e) e.value = ''; if (l) l.value = ''; if (q) { q.value = b.dataset.c; } window.renderUserTable(); try { window.renderUserStats(); } catch (er) {}
@@ -4287,9 +4319,11 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
       const td = b.closest('tr').children[3]; if (!td || td.querySelector('.fa-tag')) return;
       const e = de(u); if (!e || e.suspendida) return;
       const t = document.createElement('span');
-      t.className = 'fa-tag ' + (e.inscrito ? 'fa-si' : 'fa-no');
-      t.textContent = e.inscrito ? '2FA ✓' : 'Sin 2FA';
-      t.title = (e.inscrito ? 'Verificación en 2 pasos activa' : 'No tiene la verificación en 2 pasos') + ` · consola ${e.consola}` + (e.obligatorio ? ' · obligatoria' : '') + (e.ultimoAcceso ? ` · último acceso ${new Date(e.ultimoAcceso).toLocaleDateString('es-PA')}` : '');
+      const nx = !e.inscrito && exDe(e);
+      t.className = 'fa-tag ' + (e.inscrito ? 'fa-si' : nx ? 'fa-nap' : 'fa-no');
+      t.textContent = e.inscrito ? '2FA ✓' : nx ? '2FA no aplica' : 'Sin 2FA';
+      if (nx) t.dataset.motivo = nx.motivo || '';
+      t.title = (e.inscrito ? 'Verificación en 2 pasos activa' : nx ? 'No usa doble factor a propósito: ' + (nx.motivo || '') : 'No tiene la verificación en 2 pasos') + ` · consola ${e.consola}` + (e.obligatorio ? ' · obligatoria' : '') + (e.ultimoAcceso ? ` · último acceso ${new Date(e.ultimoAcceso).toLocaleDateString('es-PA')}` : '');
       td.appendChild(t);
     });
   }
@@ -4310,7 +4344,7 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
         document.querySelectorAll('#userTbody tr').forEach((tr) => {
           const b = tr.querySelector('button[onclick^="editUser("]'); if (!b) return;
           const id = (b.getAttribute('onclick').match(/editUser\('([^']+)'\)/) || [])[1]; const e = de(us.find((x) => x.id === id));
-          if (!e || e.inscrito || e.suspendida) tr.remove();
+          if (!e || e.inscrito || e.suspendida || exDe(e)) tr.remove();
         });
         pintar(); return r;
       }
