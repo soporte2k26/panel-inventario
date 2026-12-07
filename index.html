@@ -4252,7 +4252,7 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
     const vu = document.getElementById('view-usuarios'), stats = document.getElementById('userStats');
     if (!vu || !stats || !S.cargado || !Object.keys(S.consolas).length) return;
     let p = document.getElementById('faPanel');
-    if (!p) { p = document.createElement('details'); p.id = 'faPanel'; try { p.open = localStorage.getItem('nx-fa-abierto') !== '0'; } catch (e) { p.open = true; } p.addEventListener('toggle', () => { try { localStorage.setItem('nx-fa-abierto', p.open ? '1' : '0'); } catch (e) {} }); }
+    if (!p) { p = document.createElement('details'); p.id = 'faPanel'; try { p.open = localStorage.getItem('nx-fa-abierto') === '1'; } catch (e) { p.open = false; } p.addEventListener('toggle', () => { try { localStorage.setItem('nx-fa-abierto', p.open ? '1' : '0'); } catch (e) {} }); }
     if (p.previousElementSibling !== stats) stats.after(p);
     const us = g('usuarios') || [];
     const empDe = (c) => { const u = us.find((x) => String(x.correo || '').toLowerCase() === c.correo || (c.alias || []).includes(String(x.correo || '').toLowerCase())); return u ? (u.empresa || 'Sin empresa') : 'No está en NexoIT'; };
@@ -4388,10 +4388,29 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
 #pv2 .pv2-filtro button{margin-left:6px}
 /* licencias por consola */
 #licStats.pv2-lic{display:block}
-#licStats.pv2-lic .lic-bloque+.lic-bloque{margin-top:14px}
-#licStats.pv2-lic .lic-bloque{border:1px solid var(--rule);border-radius:12px;padding:12px 14px;background:#fbf9f4}
+#licDetalle{margin-top:14px;border:1px solid var(--rule);border-radius:10px;background:#fff}
+#licDetalle>summary{cursor:pointer;list-style:none;padding:10px 14px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+#licDetalle>summary::-webkit-details-marker{display:none}
+#licDetalle>summary b{font-size:14px}
+#licDetalle>summary b::before{content:'\25B8  ';color:var(--ink-soft)}
+#licDetalle[open]>summary b::before{content:'\25BE  '}
+#licDetalle>summary span{font-size:12.5px;color:var(--ink-soft)}
+#licDetalle>summary em.mal{font-style:normal;color:#B0512C;font-weight:600}
+#licDetalle>.controls{padding:0 14px}
+#licDetalle>.table-scroll{margin:0 14px 14px}
+#licStats.pv2-lic .lic-bloque+.lic-bloque{margin-top:10px}
+#licStats.pv2-lic .lic-bloque{display:block;border:1px solid var(--rule);border-radius:12px;padding:10px 14px;background:#fbf9f4}
 #licStats.pv2-lic .lbk-d{background:#f5f8fc}
-#licStats.pv2-lic .lb-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:10px}
+#licStats.pv2-lic .lb-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;cursor:pointer;list-style:none}
+#licStats.pv2-lic .lb-h::-webkit-details-marker{display:none}
+#licStats.pv2-lic .lb-h b::before{content:'\25B8  ';color:var(--ink-soft)}
+#licStats.pv2-lic details[open]>.lb-h b::before{content:'\25BE  '}
+#licStats.pv2-lic details[open]>.lb-h{margin-bottom:10px}
+#licStats.pv2-lic .lb-est{font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px}
+#licStats.pv2-lic .lb-est.ok{background:#e3efe6;color:#2f6b45}
+#licStats.pv2-lic .lb-est.lib{background:#fbf0d9;color:#8a5a00}
+#licStats.pv2-lic .lb-est.mal{background:#f6e0d6;color:#9a3f1f}
+#licStats.pv2-lic details[open]>.lb-h .lb-sub{display:none}
 #licStats.pv2-lic .lb-h b{font-size:14px}
 #licStats.pv2-lic .lb-tot{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 #licStats.pv2-lic .lb-sub{font-size:11.5px;color:var(--ink-soft);margin-left:auto}
@@ -4580,6 +4599,19 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
     const n = function (l) { try { if (tipoLic(l) === 'g') return usoGoogle(l); } catch (e) {} return f.apply(this, arguments); };
     n.__gd = true; window.enUsoLic = n;
   }
+  function plegarTabla(pools) {
+    const sec = document.getElementById('licSeccion'), tb = document.getElementById('licTbody'); if (!sec || !tb) return;
+    let d = document.getElementById('licDetalle');
+    if (!d) {
+      const ctr = document.getElementById('licEmpresaFilter')?.closest('.controls'), tabla = tb.closest('.table-scroll'); if (!ctr || !tabla) return;
+      d = document.createElement('details'); d.id = 'licDetalle';
+      try { d.open = localStorage.getItem('nx-lic-abierto') === '1'; } catch (e) { d.open = false; }
+      d.addEventListener('toggle', () => { try { localStorage.setItem('nx-lic-abierto', d.open ? '1' : '0'); } catch (e) {} });
+      d.appendChild(document.createElement('summary')); ctr.before(d); d.appendChild(ctr); d.appendChild(tabla);
+    }
+    const n = (g('licenses') || []).length, mal = pools.filter((p) => p.uso > p.con && p.con).length, lib = pools.reduce((a, p) => a + Math.max(0, p.con - p.uso), 0);
+    d.querySelector('summary').innerHTML = `<b>Detalle de licencias</b><span>${n} registrada${n === 1 ? '' : 's'}${mal ? ` · <em class="mal">${mal} con asignadas de más</em>` : ''}${lib ? ` · ${lib} libre${lib === 1 ? '' : 's'}` : ''} · editar, agregar o ver quién las usa</span>`;
+  }
   function licencias() {
     const box = document.getElementById('licStats'); if (!box) return;
     fijarUso();
@@ -4604,12 +4636,19 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
     const bloque = (t, tit, sub) => {
       const ps = pools.filter((p) => p.t === t); if (!ps.length) return '';
       const u = ps.reduce((a, p) => a + p.uso, 0), c = ps.reduce((a, p) => a + p.con, 0);
-      return `<div class="lic-bloque lbk-${t}"><div class="lb-h"><b>${tit}</b><span class="lb-tot">${u} en uso / ${c} contratadas</span><span class="lb-sub">${sub}</span></div>
-        <div class="lb-g">${ps.map(tarjeta).join('')}</div></div>`;
+      // plegado por defecto; se abre solo si alguna cuenta tiene asignadas de más (o si el usuario lo dejó abierto)
+      const mal = ps.filter((p) => p.con && p.uso > p.con).length, lib = ps.reduce((a, p) => a + Math.max(0, p.con - p.uso), 0);
+      let ab = null; try { ab = localStorage.getItem('nx-lb-' + t); } catch (e) {}
+      const abierto = ab === null ? mal > 0 : ab === '1';
+      const est = mal ? `<span class="lb-est mal">${mal} con asignadas de más</span>` : lib ? `<span class="lb-est lib">${lib} libre${lib > 1 ? 's' : ''}</span>` : '<span class="lb-est ok">todas en uso</span>';
+      return `<details class="lic-bloque lbk-${t}" data-t="${t}"${abierto ? ' open' : ''}><summary class="lb-h"><b>${tit}</b><span class="lb-tot">${u} en uso / ${c} contratadas</span>${est}<span class="lb-sub">${ps.map((p) => esc(p.quien) + ' ' + p.uso + '/' + p.con).join(' · ')}</span></summary>
+        <div class="lb-g">${ps.map(tarjeta).join('')}</div></details>`;
     };
     box.className = 'stats pv2-lic';
     box.innerHTML = bloque('g', 'Google Workspace · correo', 'una tarjeta por consola de Google') + bloque('d', 'Dropbox', 'una tarjeta por cuenta de Dropbox de cada empresa');
-    box.querySelectorAll('.pl').forEach((c) => c.onclick = () => { try { window.filtrarLicEmpresa(c.dataset.e); } catch (e) {} });
+    plegarTabla(pools);
+    box.querySelectorAll('details.lic-bloque').forEach((d) => d.addEventListener('toggle', () => { try { localStorage.setItem('nx-lb-' + d.dataset.t, d.open ? '1' : '0'); } catch (e) {} }));
+    box.querySelectorAll('.pl').forEach((c) => c.onclick = () => { try { window.filtrarLicEmpresa(c.dataset.e); const d = document.getElementById('licDetalle'); if (d) d.open = true; } catch (e) {} });
     const h = document.querySelector('#licSeccion .ls-head'); if (h) h.innerHTML = '<h3>Licencias</h3><span>Google y Dropbox se cuentan por separado: quien usa los dos ocupa una licencia de cada uno · clic en una tarjeta para filtrar</span>';
   }
 
