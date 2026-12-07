@@ -4253,7 +4253,7 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
     if (!vu || !stats || !S.cargado || !Object.keys(S.consolas).length) return;
     let p = document.getElementById('faPanel');
     if (!p) { p = document.createElement('details'); p.id = 'faPanel'; try { p.open = localStorage.getItem('nx-fa-abierto') === '1'; } catch (e) { p.open = false; } p.addEventListener('toggle', () => { try { localStorage.setItem('nx-fa-abierto', p.open ? '1' : '0'); } catch (e) {} }); }
-    if (p.previousElementSibling !== stats) stats.after(p);
+    if (vu.firstElementChild !== p) vu.insertBefore(p, vu.firstElementChild);   // arriba de todo en Usuarios
     const us = g('usuarios') || [];
     const empDe = (c) => { const u = us.find((x) => String(x.correo || '').toLowerCase() === c.correo || (c.alias || []).includes(String(x.correo || '').toLowerCase())); return u ? (u.empresa || 'Sin empresa') : 'No está en NexoIT'; };
     const partes = Object.entries(S.consolas).map(([con, d]) => {
