@@ -4388,6 +4388,10 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
 #pv2 .pv2-filtro button{margin-left:6px}
 /* licencias por consola */
 #licStats.pv2-lic{display:block}
+#licStats.pv2-lic .pl{position:relative}
+#licStats.pv2-lic .pl-ed{all:unset;position:absolute;right:10px;bottom:9px;font-size:11px;color:var(--ink-soft);text-decoration:underline;cursor:pointer;opacity:.6;transition:opacity .15s}
+#licStats.pv2-lic .pl:hover .pl-ed,#licStats.pv2-lic .pl-ed:focus-visible{opacity:1}
+#licSeccion .ls-head .ls-nueva{padding:3px 10px;font-size:12px}
 #licDetalle{margin-top:14px;border:1px solid var(--rule);border-radius:10px;background:#fff}
 #licDetalle>summary{cursor:pointer;list-style:none;padding:10px 14px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
 #licDetalle>summary::-webkit-details-marker{display:none}
@@ -4610,6 +4614,7 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
       d.appendChild(document.createElement('summary')); ctr.before(d); d.appendChild(ctr); d.appendChild(tabla);
     }
     const n = (g('licenses') || []).length, mal = pools.filter((p) => p.uso > p.con && p.con).length, lib = pools.reduce((a, p) => a + Math.max(0, p.con - p.uso), 0);
+    d.hidden = true;   // la tabla repetía lo de las tarjetas; queda oculta (los filtros siguen funcionando por dentro)
     d.querySelector('summary').innerHTML = `<b>Detalle de licencias</b><span>${n} registrada${n === 1 ? '' : 's'}${mal ? ` · <em class="mal">${mal} con asignadas de más</em>` : ''}${lib ? ` · ${lib} libre${lib === 1 ? '' : 's'}` : ''} · editar, agregar o ver quién las usa</span>`;
   }
   function licencias() {
@@ -4631,7 +4636,8 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
         <div class="pl-h"><b>${esc(p.quien)}</b><span>${p.t === 'g' ? 'Google' : 'Dropbox'}</span></div>
         <div class="pl-n">${p.uso}<small> / ${p.con} en uso</small></div>
         <div class="pl-bar"><i style="width:${p.con ? Math.min(100, Math.round(p.uso / p.con * 100)) : 0}%"></i></div>
-        <div class="pl-s">${est}${p.alcance ? ` · incluye ${esc(p.alcance)}` : ''}</div></div>`;
+        <div class="pl-s">${est}${p.alcance ? ` · incluye ${esc(p.alcance)}` : ''}</div>
+        <button type="button" class="pl-ed" data-id="${esc(p.l.id)}" title="Editar contratadas, costo o notas">Editar</button></div>`;
     };
     const bloque = (t, tit, sub) => {
       const ps = pools.filter((p) => p.t === t); if (!ps.length) return '';
@@ -4648,8 +4654,11 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
     box.innerHTML = bloque('g', 'Google Workspace · correo', 'una tarjeta por consola de Google') + bloque('d', 'Dropbox', 'una tarjeta por cuenta de Dropbox de cada empresa');
     plegarTabla(pools);
     box.querySelectorAll('details.lic-bloque').forEach((d) => d.addEventListener('toggle', () => { try { localStorage.setItem('nx-lb-' + d.dataset.t, d.open ? '1' : '0'); } catch (e) {} }));
-    box.querySelectorAll('.pl').forEach((c) => c.onclick = () => { try { window.filtrarLicEmpresa(c.dataset.e); const d = document.getElementById('licDetalle'); if (d) d.open = true; } catch (e) {} });
-    const h = document.querySelector('#licSeccion .ls-head'); if (h) h.innerHTML = '<h3>Licencias</h3><span>Google y Dropbox se cuentan por separado: quien usa los dos ocupa una licencia de cada uno · clic en una tarjeta para filtrar</span>';
+    box.querySelectorAll('.pl').forEach((c) => c.onclick = () => { try { window.filtrarLicEmpresa(c.dataset.e); } catch (e) {} });
+    box.querySelectorAll('.pl-ed').forEach((b) => b.onclick = (ev) => { ev.stopPropagation(); try { window.editLic(b.dataset.id); } catch (e) {} });
+    const h = document.querySelector('#licSeccion .ls-head');
+    if (h) { h.innerHTML = '<h3>Licencias</h3><span>Google y Dropbox se cuentan por separado: quien usa los dos ocupa una licencia de cada uno · clic en una tarjeta para ver sus usuarios</span><button type="button" class="secondary ls-nueva">+ Nueva licencia</button>';
+      h.querySelector('.ls-nueva').onclick = () => { try { document.getElementById('btnAddLic').click(); } catch (e) {} }; }
   }
 
 
