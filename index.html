@@ -4387,7 +4387,15 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
 #pv2 .pv2-filtro{margin-left:auto;font-weight:600;color:var(--ink)}
 #pv2 .pv2-filtro button{margin-left:6px}
 /* licencias por consola */
-#licStats.pv2-lic{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+#licStats.pv2-lic{display:block}
+#licStats.pv2-lic .lic-bloque+.lic-bloque{margin-top:14px}
+#licStats.pv2-lic .lic-bloque{border:1px solid var(--rule);border-radius:12px;padding:12px 14px;background:#fbf9f4}
+#licStats.pv2-lic .lbk-d{background:#f5f8fc}
+#licStats.pv2-lic .lb-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:10px}
+#licStats.pv2-lic .lb-h b{font-size:14px}
+#licStats.pv2-lic .lb-tot{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+#licStats.pv2-lic .lb-sub{font-size:11.5px;color:var(--ink-soft);margin-left:auto}
+#licStats.pv2-lic .lb-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 #licStats.pv2-lic .pl{border:1px solid var(--rule);border-radius:10px;background:#fff;padding:11px 13px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
 #licStats.pv2-lic .pl:hover{border-color:#d8cdb6}
 #licStats.pv2-lic .pl.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
@@ -4564,30 +4572,45 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
   const GW_DE = { 'Haus': 'Haus', 'SG. Investment': 'Semah', 'Colinas': 'Colinas', 'Almacenajes': 'Almacenajes' };
   const DBX_EMP = {};   // Dropbox: cada licencia cuenta a las personas de su empresa (igual que la tabla)
   const usoDe = (l, otro) => { const f = window.enUsoLic; try { const v = typeof f === 'function' ? f(l) : null; return v == null ? otro() : v; } catch (e) { return otro(); } };
+  const tipoLic = (l) => { const t = sinAc((l.nombre || '') + ' ' + (l.proveedor || '')); return /google|gmail|workspace/.test(t) ? 'g' : /dropbox/.test(t) ? 'd' : 'o'; };
+  // Google se cuenta por consola (campo "Google" de cada usuario), no por la empresa de la persona
+  const usoGoogle = (l) => { const gw = GW_DE[l.empresa] || l.empresa; return (g('usuarios') || []).filter((u) => gm(u) && (u.googleWorkspace || '') === gw).length; };
+  function fijarUso() {
+    const f = window.enUsoLic; if (typeof f !== 'function' || f.__gd) return;
+    const n = function (l) { try { if (tipoLic(l) === 'g') return usoGoogle(l); } catch (e) {} return f.apply(this, arguments); };
+    n.__gd = true; window.enUsoLic = n;
+  }
   function licencias() {
     const box = document.getElementById('licStats'); if (!box) return;
+    fijarUso();
     const L = g('licenses') || [], us = g('usuarios') || [], sel = (document.getElementById('licEmpresaFilter') || {}).value || '';
     const pools = L.map((l) => {
-      const txt = sinAc((l.nombre || '') + ' ' + (l.proveedor || '')), esG = /google|gmail|workspace/.test(txt), esD = /dropbox/.test(txt);
-      if (!esG && !esD) return null;
-      let uso, quien, alcance;
-      if (esG) { const gw = GW_DE[l.empresa] || l.empresa; uso = usoDe(l, () => us.filter((u) => gm(u) && (u.googleWorkspace || '') === gw).length); quien = 'Google · ' + (gw === 'Semah' ? 'Semah' : l.empresa); alcance = (l.empresasIncluidas || []).length > 1 ? l.empresasIncluidas.join(', ') : l.empresa; }
-      else { const emps = DBX_EMP[l.empresa] || [l.empresa]; uso = usoDe(l, () => us.filter((u) => db(u) && u.empresa === l.empresa).length); quien = 'Dropbox · ' + l.empresa; alcance = emps.join(', '); }
-      const con = parseInt(l.asientos) || 0;
-      return { l, quien, alcance, uso, con, prov: esG ? 'Gmail' : 'Dropbox' };
-    }).filter(Boolean).sort((a, b) => a.prov.localeCompare(b.prov) || b.con - a.con);
-    box.className = 'stats pv2-lic';
-    box.innerHTML = pools.map((p) => {
+      const t = tipoLic(l); if (t === 'o') return null;
+      const esG = t === 'g', gw = GW_DE[l.empresa] || l.empresa;
+      const uso = esG ? usoGoogle(l) : usoDe(l, () => us.filter((u) => db(u) && u.empresa === l.empresa).length);
+      const quien = esG ? (gw === 'Semah' ? 'Semah' : l.empresa) : l.empresa;
+      const alcance = (l.empresasIncluidas || []).length > 1 ? l.empresasIncluidas.join(', ') : '';
+      return { l, t, quien, alcance, uso, con: parseInt(l.asientos) || 0 };
+    }).filter(Boolean).sort((a, b) => b.con - a.con);
+    const tarjeta = (p) => {
       const dif = p.con - p.uso, mas = dif < 0;
       const est = !p.con ? '' : dif === 0 ? '<span class="ok">todas en uso</span>' : mas ? `<span class="mal">${-dif} asignada${-dif > 1 ? 's' : ''} de más</span> · revisa la consola` : `<span class="lib">${dif} libre${dif > 1 ? 's' : ''}</span>`;
-      return `<div class="pl${mas ? ' mas' : ''}${sel && sel === p.l.empresa ? ' sel' : ''}" data-e="${esc(p.l.empresa)}" title="Personas de ${esc(p.alcance)} con ${p.prov} en NexoIT, contra lo contratado en la consola">
-        <div class="pl-h"><b>${esc(p.quien)}</b><span>${p.prov}</span></div>
+      return `<div class="pl${mas ? ' mas' : ''}${sel && sel === p.l.empresa ? ' sel' : ''}" data-e="${esc(p.l.empresa)}" title="${p.t === 'g' ? 'Cuentas con licencia en la consola de Google ' + esc(p.quien) : 'Personas de ' + esc(p.l.empresa) + ' con Dropbox'} en NexoIT, contra lo contratado">
+        <div class="pl-h"><b>${esc(p.quien)}</b><span>${p.t === 'g' ? 'Google' : 'Dropbox'}</span></div>
         <div class="pl-n">${p.uso}<small> / ${p.con} en uso</small></div>
         <div class="pl-bar"><i style="width:${p.con ? Math.min(100, Math.round(p.uso / p.con * 100)) : 0}%"></i></div>
-        <div class="pl-s">${est}${p.alcance !== p.l.empresa ? ` · ${esc(p.alcance)}` : ''}</div></div>`;
-    }).join('');
+        <div class="pl-s">${est}${p.alcance ? ` · incluye ${esc(p.alcance)}` : ''}</div></div>`;
+    };
+    const bloque = (t, tit, sub) => {
+      const ps = pools.filter((p) => p.t === t); if (!ps.length) return '';
+      const u = ps.reduce((a, p) => a + p.uso, 0), c = ps.reduce((a, p) => a + p.con, 0);
+      return `<div class="lic-bloque lbk-${t}"><div class="lb-h"><b>${tit}</b><span class="lb-tot">${u} en uso / ${c} contratadas</span><span class="lb-sub">${sub}</span></div>
+        <div class="lb-g">${ps.map(tarjeta).join('')}</div></div>`;
+    };
+    box.className = 'stats pv2-lic';
+    box.innerHTML = bloque('g', 'Google Workspace · correo', 'una tarjeta por consola de Google') + bloque('d', 'Dropbox', 'una tarjeta por cuenta de Dropbox de cada empresa');
     box.querySelectorAll('.pl').forEach((c) => c.onclick = () => { try { window.filtrarLicEmpresa(c.dataset.e); } catch (e) {} });
-    const h = document.querySelector('#licSeccion .ls-head'); if (h) h.innerHTML = '<h3>Licencias</h3><span>Una tarjeta por consola: en uso según NexoIT / contratadas · clic para ver sus detalles</span>';
+    const h = document.querySelector('#licSeccion .ls-head'); if (h) h.innerHTML = '<h3>Licencias</h3><span>Google y Dropbox se cuentan por separado: quien usa los dos ocupa una licencia de cada uno · clic en una tarjeta para filtrar</span>';
   }
 
 
@@ -4633,7 +4656,22 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
       const cT = document.createElement('td'); cT.className = 'lt-ntd'; const nt = document.createElement('div'); nt.className = 'lt-nt'; nt.textContent = l.notas || ''; nt.title = l.notas ? 'Clic para ver la nota completa' : ''; nt.onclick = () => nt.classList.toggle('abierta'); cT.appendChild(nt);
       const cA = tds[8]; cA.className = 'lt-a';
       tr.replaceChildren(cN, cU, cT, cA);
+      tr.dataset.lt = tipoLic(l); tr.dataset.emp = l.empresa || '';
+      const sm = cN.querySelector('small'); if (sm) sm.textContent = [l.empresa, sm.textContent].filter(Boolean).join(' · ');
     });
+    // reordenar: primero Google, luego Dropbox, luego otras herramientas
+    const filas = [...tb.querySelectorAll('tr[data-lt]')]; if (!filas.length) return;
+    const pares = filas.map((tr) => { const d = tr.nextElementSibling && tr.nextElementSibling.classList.contains('pf-det') ? tr.nextElementSibling : null; return { tr, d }; });
+    const TIT = { g: 'GOOGLE WORKSPACE · CORREO', d: 'DROPBOX', o: 'OTRAS HERRAMIENTAS' };
+    const fr = document.createDocumentFragment();
+    ['g', 'd', 'o'].forEach((t) => {
+      const ps = pares.filter((x) => x.tr.dataset.lt === t); if (!ps.length) return;
+      let u = 0, c = 0; ps.forEach((x) => { const l = L.find((y) => x.tr.querySelector(`button[onclick="editLic('${y.id}')"]`)); if (!l) return; c += parseInt(l.asientos) || 0; try { u += window.enUsoLic(l) || 0; } catch (e) {} });
+      const h = document.createElement('tr'); h.className = 'grupo'; h.dataset.pv2 = '1';
+      h.innerHTML = `<td colspan="4"><b>${TIT[t]}</b><span>${t === 'o' ? ps.length + ' herramienta' + (ps.length > 1 ? 's' : '') : u + ' en uso / ' + c + ' contratadas'}</span></td>`;
+      fr.appendChild(h); ps.sort((a, b) => (a.tr.dataset.emp).localeCompare(b.tr.dataset.emp, 'es')).forEach((x) => { fr.appendChild(x.tr); if (x.d) fr.appendChild(x.d); });
+    });
+    tb.replaceChildren(fr);
   }
 
   // ---------- enganches ----------
