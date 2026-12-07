@@ -4739,5 +4739,50 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(arrancar, 150)); else setTimeout(arrancar, 150);
 })();
 </script>
+<!-- ===== Semah IT · Lista de usuarios plegada por empresa (se puede quitar borrando este bloque) ===== -->
+<style id="semah-us-plegar">
+#userTbody tr.grupo.ug{cursor:pointer;user-select:none}
+#userTbody tr.grupo.ug td::before{content:'\25B8  ';color:var(--ink-soft)}
+#userTbody tr.grupo.ug.abierto td::before{content:'\25BE  '}
+#userTbody tr.grupo.ug:hover td{filter:brightness(.97)}
+#userTbody tr.ug-oculta{display:none}
+#ugBarra{display:flex;gap:10px;align-items:center;margin:0 0 8px;font-size:12px;color:var(--ink-soft)}
+#ugBarra button{all:unset;cursor:pointer;text-decoration:underline;color:#7A6A55}
+</style>
+<script id="semah-us-plegar-js">
+(() => {
+  // Cada empresa es un grupo que se abre con un clic. Si hay búsqueda o filtro, se muestra todo lo encontrado.
+  const AB = new Set(); let todo = false, pintando = false;
+  const val = (id) => ((document.getElementById(id) || {}).value || '').trim();
+  const filtrando = () => !!(val('userSearch') || val('userEmpresaFilter') || val('userLicFilter') || document.querySelector('#pv2 .pv2-filtro'));
+  function aplicar() {
+    const tb = document.getElementById('userTbody'); if (!tb) return;
+    pintando = true;
+    const f = filtrando() || todo; let grupo = null, n = 0;
+    [...tb.rows].forEach((tr) => {
+      if (tr.classList.contains('grupo')) {
+        grupo = (tr.textContent.split('·')[0] || '').trim(); tr.classList.add('ug');
+        const ab = f || AB.has(grupo); tr.classList.toggle('abierto', ab); tr.dataset.ug = grupo; tr.title = ab ? 'Clic para cerrar' : 'Clic para ver los usuarios'; n++;
+        tr.onclick = () => { if (AB.has(tr.dataset.ug)) AB.delete(tr.dataset.ug); else AB.add(tr.dataset.ug); todo = false; aplicar(); };
+      } else tr.classList.toggle('ug-oculta', !!grupo && !(f || AB.has(grupo)));
+    });
+    const sc = tb.closest('.table-scroll'); let b = document.getElementById('ugBarra');
+    if (sc && !b) { b = document.createElement('div'); b.id = 'ugBarra'; sc.before(b); }
+    if (b) {
+      b.hidden = !n || filtrando();
+      b.innerHTML = `<span>Usuarios por empresa · clic en una empresa para ver su lista</span><button type="button">${todo ? 'Cerrar todas' : 'Abrir todas'}</button>`;
+      b.querySelector('button').onclick = () => { todo = !todo; AB.clear(); aplicar(); };
+    }
+    pintando = false;
+  }
+  const arrancar = () => {
+    const tb = document.getElementById('userTbody'); if (!tb) return;
+    let t = 0; new MutationObserver(() => { if (pintando) return; cancelAnimationFrame(t); t = requestAnimationFrame(aplicar); }).observe(tb, { childList: true });
+    ['userSearch', 'userEmpresaFilter', 'userLicFilter'].forEach((id) => { const e = document.getElementById(id); if (e) { e.addEventListener('input', () => requestAnimationFrame(aplicar)); e.addEventListener('change', () => requestAnimationFrame(aplicar)); } });
+    aplicar();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar); else arrancar();
+})();
+</script>
 </body>
 </html>
