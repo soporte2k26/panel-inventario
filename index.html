@@ -912,6 +912,9 @@ function lnAlerta(l){
 const lnFecha = s => s ? String(s).slice(0,10).split('-').reverse().join('/') : '—';
 const lnMoney = n => (n===undefined || n===null || n==='') ? '—' : '$' + Number(n).toFixed(2);
 const lnNombre = u => u ? ((u.nombre||'') + ' ' + (u.apellido||'')).trim() : '';
+// La cuenta de quien salió ya pasó a la persona nueva (cambio de nombre): sus equipos, línea y licencias ya no son de la salida
+const cuentaYaReasignada = (u, m) => !!u && !u.pendienteReasignar && !!u.anteriorTitular &&
+  (normNombre(u.anteriorTitular)===normNombre(m.colaborador) || (!!m.numero && u.salidaActa===m.numero)) && normNombre(lnNombre(u))!==normNombre(m.colaborador);
 const lnUsuario = l => l.usuarioId ? usuarios.find(u=>u.id===l.usuarioId) : null;
 const lnLibre = l => !!l.libre && !l.usuarioId;
 // Línea asignada solo en la línea (persona sin cuenta de correo: mantenimiento, mensajería…): no usa licencias de Gmail/Dropbox
@@ -920,7 +923,7 @@ const lnPendiente = l => !lnLibre(l) && !lnDirecta(l) && !l.compartido && (!lnUs
 // Líneas que se pueden dar a otra persona: libres, sin usuario, o de alguien que ya salió
 function lnSalidos(){
   const ids = new Set(), noms = new Set();
-  movs.filter(m=>m.tipo==='Salida').forEach(m=>{ if(m.usuarioId) ids.add(m.usuarioId); noms.add(normNom(m.colaborador)); });
+  movs.filter(m=>m.tipo==='Salida').forEach(m=>{ if(m.usuarioId && !cuentaYaReasignada(usuarios.find(u=>u.id===m.usuarioId), m)) ids.add(m.usuarioId); noms.add(normNom(m.colaborador)); });
   return { ids, noms };
 }
 function lnReasignables(){
@@ -1424,7 +1427,8 @@ function revisionDatos(){
   // 2) Personas con salida registrada que todavía tienen algo asignado
   const hoy = hoyISO(), pend = [];
   movs.filter(m=>m.tipo==='Salida' && (m.ultimoDia || m.fecha || '') <= hoy).forEach(m=>{
-    const u = usuarios.find(x=>x.id===m.usuarioId) || usuarios.find(x=>normNombre(`${x.nombre} ${x.apellido}`)===normNombre(m.colaborador));
+    const u0 = usuarios.find(x=>x.id===m.usuarioId);
+    const u = (u0 && !cuentaYaReasignada(u0, m) ? u0 : null) || usuarios.find(x=>normNombre(`${x.nombre} ${x.apellido}`)===normNombre(m.colaborador));
     const eqs = equipo.filter(e=> (u && e.usuarioId===u.id) || (!e.usuarioId && normNombre(e.usuario)===normNombre(m.colaborador)));
     const lns = lineas.filter(l=> u && l.usuarioId===u.id);
     const q = [];
@@ -1763,7 +1767,7 @@ function openMovModal(tipo, pre={}){
     ${ent ? `<div class="field"><label>Asignar línea telefónica</label><select id="m_linea_sel"><option value="">— No asignar línea / la escribo a mano —</option>${lnReasignables().map(({l,motivo})=>`<option value="${esc(l.id)}">${esc(l.linea)} · ${esc(l.grupo||'')} · ${esc(motivo)}${String(l.celular).toUpperCase()==='SI'?' · con celular'+(l.modelo?' '+esc(l.modelo):''):''}</option>`).join('')}</select></div>
     <div id="m_linea_info" class="eq-resumen" style="display:none;margin:0 0 8px;"></div>
     ${usuarios.some(u=>u.pendienteReasignar) ? `<div class="field"><label>Cuenta de correo (Gmail / Dropbox)</label><select id="m_cuenta_reasig"><option value="">— No usar una cuenta libre —</option>${usuarios.filter(u=>u.pendienteReasignar).map(u=>`<option value="${esc(u.id)}">${esc(u.correo||'')} · ${esc(u.empresa||'')} · antes de ${esc(u.titularSalio||lnNombre(u))}${tieneGmail(u)?' · Gmail':''}${tieneDropbox(u)?' · Dropbox':''}</option>`).join('')}</select></div>
-    <div class="eq-resumen" style="margin:0 0 8px;font-size:12px;">Si eliges una cuenta, se le cambia el nombre a esta persona y conserva sus licencias.</div>` : ''}` : ''}
+    <div id="m_cuenta_info" class="eq-resumen" style="margin:0 0 8px;font-size:12px;">Si eliges una cuenta, se le cambia el nombre a esta persona y conserva sus licencias. La salida de quien la tenía queda cerrada.</div>` : ''}` : ''}
     <div class="grid2">${fIn('m_otro_eq','Otro equipo: tipo y marca / modelo')}${fIn('m_otro_serie','Otro equipo: N.º de serie')}</div>
     ${fLbl('Accesorios celular')}${fChk('m_acc_cel',['Cargador','Cable USB'])}
     ${fLbl('Accesorios laptop')}${fChk('m_acc_lap', ent?['Cargador','Mochila / bolso','Mouse','Adaptador']:['Cargador','Mouse','Mochila / bolso','Adaptador'], ['Cargador'])}
@@ -1812,6 +1816,20 @@ function openMovModal(tipo, pre={}){
     if(String(l.celular).toUpperCase()==='SI' && l.modelo){ const cm = document.getElementById('m_cel_modelo'); if(!cm.value) cm.value = l.modelo; const ce = document.getElementById('m_cel_estado'); if(ce.value==='N/A') ce.value = 'Usado en óptimas condiciones'; }
     const antes = lnNombre(lnUsuario(l)) || l.anteriorUsuario || l.servicio || '';
     info.style.display=''; info.innerHTML = `Al guardar, la línea <b>${esc(l.linea)}</b> queda asignada a esta persona en Líneas${antes?` y se quita a <b>${esc(antes)}</b>`:''}.`;
+  };
+  const selCta = document.getElementById('m_cuenta_reasig');
+  if(selCta) selCta.onchange = () => {
+    const u = usuarios.find(x=>x.id===selCta.value), info = document.getElementById('m_cuenta_info');
+    if(!u){ info.innerHTML = 'Si eliges una cuenta, se le cambia el nombre a esta persona y conserva sus licencias. La salida de quien la tenía queda cerrada.'; return; }
+    const quien = u.titularSalio || lnNombre(u);
+    // Línea que quedó libre en la misma salida (mismo puesto)
+    const ln = lineas.find(l=>lnLibre(l) && ((u.salidaActa && l.liberadaActa===u.salidaActa) || normNombre(l.anteriorUsuario)===normNombre(quien)));
+    let txt = `La cuenta <b>${esc(u.correo||'')}</b> pasa a esta persona con ${[tieneGmail(u)?'Gmail':'', tieneDropbox(u)?'Dropbox':''].filter(Boolean).join(' y ') || 'sus accesos'}. La salida de <b>${esc(quien)}</b>${u.salidaActa?' ('+esc(u.salidaActa)+')':''} queda cerrada.`;
+    if(ln && selLn){
+      if(!selLn.value){ selLn.value = ln.id; selLn.onchange(); txt += ` También se eligió su línea libre <b>${esc(ln.linea)}</b>${String(ln.celular).toUpperCase()==='SI'?' con celular':''} (puedes cambiarla arriba si va a otra persona).`; }
+      else if(selLn.value!==ln.id) txt += ` Su línea <b>${esc(ln.linea)}</b> sigue libre para otro puesto.`;
+    }
+    info.innerHTML = txt;
   };
   if(ent){
     const inp = document.getElementById('m_colaborador');
