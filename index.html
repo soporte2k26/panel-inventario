@@ -1111,7 +1111,6 @@ function refreshLnUI(){
   const n = {}; lineas.forEach(l=>{ const g=l.grupo||'Sin grupo'; n[g]=(n[g]||0)+1; });
   sG.innerHTML = '<option value="">Todos los grupos</option>' + Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([g,c])=>`<option value="${esc(g)}">${esc(g)} (${c})</option>`).join('');
   sG.value = vG;
-  sA.value = vA;
   renderLnStats(); renderLnTable(); if(typeof actualizarMeta==='function') actualizarMeta();
 }
 /* Trae de la nube los equipos y líneas ya enlazados (la base los actualiza al guardar usuarios, equipos o líneas) */
