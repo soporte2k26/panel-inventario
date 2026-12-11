@@ -356,13 +356,13 @@
       <div class="controls">
         <select id="lnGrupoFilter" aria-label="Grupo"><option value="">Todos los grupos</option></select>
         <select id="lnMapeoFilter" aria-label="Enlace con usuario"><option value="">Con y sin usuario</option><option value="pend">Por revisar (sin usuario o nombre distinto)</option><option value="ok">Enlazadas a un usuario</option><option value="libre">Libres para asignar</option></select>
-        <input type="text" id="lnSearch" placeholder="Buscar por número, persona, equipo o modelo…">
+        <input type="text" id="lnSearch" placeholder="Buscar por número, persona o modelo…">
         <button id="btnAddLn">+ Nueva línea</button>
       </div>
       <div class="table-scroll">
         <table>
           <thead><tr>
-            <th>Línea</th><th>Usuario</th><th>Grupo</th><th>Equipo asignado</th><th>Celular</th>
+            <th>Línea</th><th>Usuario</th><th>Grupo</th><th>Celular</th>
             <th>Precio / mes</th><th>Acción</th><th></th>
           </tr></thead>
           <tbody id="lnTbody"></tbody>
@@ -965,28 +965,26 @@ function renderLnTable(){
     if(mapeoF==='ok' && lnPendiente(l)) return false;
     if(q){
       const u = lnUsuario(l);
-      const txt = [l.linea,l.servicio,l.asignadoA,l.area,l.grupo,l.modelo,l.comentarios,lnNombre(u),u&&u.correo,...lnEquipos(l).map(e=>(e.placa||'')+' '+(e.serie||'')+' '+(e.equipo||''))];
+      const txt = [l.linea,l.servicio,l.asignadoA,l.area,l.grupo,l.modelo,l.comentarios,lnNombre(u),u&&u.correo];
       if(!txt.some(v=>sinAcentos(v).includes(q))) return false;
     }
     return true;
   }).sort((a,b)=> String(a.grupo).localeCompare(String(b.grupo),'es') || String(a.linea).localeCompare(String(b.linea)));
   const tbody = document.getElementById('lnTbody');
-  if(!rows.length){ tbody.innerHTML = `<tr><td colspan="8" class="empty">Ninguna línea coincide con estos filtros.</td></tr>`; return; }
+  if(!rows.length){ tbody.innerHTML = `<tr><td colspan="7" class="empty">Ninguna línea coincide con estos filtros.</td></tr>`; return; }
   tbody.innerHTML = rows.map(l=>{
-    const u = lnUsuario(l), eqs = lnEquipos(l);
+    const u = lnUsuario(l);
     const usuarioHtml = u
       ? `<b>${esc(lnNombre(u))}</b><div class="ln-sub">${esc(u.empresa||'')}</div>${l.mapeo==='Aproximado'?'<span class="tag rust" title="El nombre en la factura es distinto: confirma que es esta persona">Confirmar</span>':''}`
       : lnDirecta(l) ? `<b>${esc(l.asignadoA||l.servicio||'')}</b><div class="ln-sub">${esc(l.area||'Asignada solo en la línea')}</div><span class="tag" title="Asignada solo en la línea: sin cuenta de correo ni licencias">Sin cuenta</span>`
       : lnLibre(l) ? `<span class="tag" style="background:#D1E7DD;color:#0F5132;">Libre</span>${l.anteriorUsuario?`<div class="ln-sub">Antes: ${esc(l.anteriorUsuario)}${l.liberadaEn?' · '+lnFecha(l.liberadaEn):''}${l.liberadaActa?' · '+esc(l.liberadaActa):''}</div>`:''}`
       : `<span class="tag rust">${l.mapeo==='Ambiguo'?'Elegir usuario':'Sin usuario'}</span>`;
-    const eqHtml = eqs.length ? eqs.map(e=>`<div>${esc(e.placa||e.serie||'')}${e.equipo?' · '+esc(e.equipo):''}</div>`).join('') : '<span style="color:var(--ink-soft)">—</span>';
     const factura = (l.servicio && (!u || sinAcentos(l.servicio).trim()!==sinAcentos(lnNombre(u)).trim())) ? `<div class="ln-sub">Factura: ${esc(l.servicio)}</div>` : '';
     return `
     <tr>
       <td class="mono" style="white-space:nowrap;"><b>${esc(l.linea)}</b><div class="ln-sub">${esc(l.cuenta||'')}</div></td>
       <td>${usuarioHtml}${factura}</td>
       <td><span class="tag">${esc(l.grupo||'—')}</span></td>
-      <td style="font-size:12px;">${eqHtml}</td>
       <td style="font-size:12px;">${l.celular==='NO' ? 'Sin equipo' : esc(l.modelo || (l.celular==='SI'?'Sí':'—'))}</td>
       <td style="white-space:nowrap;">${lnMoney(l.precioActual)}</td>
       <td style="font-size:12px;">${esc(lnAccion(l))}${l.comentarios?`<div class="ln-sub">${esc(l.comentarios)}</div>`:''}</td>
@@ -2581,7 +2579,7 @@ document.getElementById('btnRespaldo').onclick = function(){
   hoja(usuarios, [['nombre','Nombre'],['apellido','Apellido'],['correo','Correo'],['empresa','Empresa'],['googleWorkspace','Google Workspace'],['dropbox','Dropbox']], 'Usuarios');
   hoja(licenses, [['nombre','Herramienta'],['proveedor','Proveedor'],['empresa','Empresa'],['asientos','Asientos'],['costo','Costo'],['frecuencia','Frecuencia'],['categoria','Categoría']], 'Licencias');
   hoja(lineas, [['grupo','Grupo'],['linea','Línea'],['cuenta','Cuenta'],['servicio','Asignada a (factura)'],[r=>lnNombre(lnUsuario(r)) || (lnDirecta(r) ? r.asignadoA + (r.area ? ' (' + r.area + ')' : '') : ''),'Usuario NexoIT'],
-    [r=>{const u=lnUsuario(r); return u?u.correo||'':'';},'Correo'],[r=>lnEquipos(r).map(e=>(e.placa||e.serie||'')+' '+(e.equipo||'')).join('; '),'Equipo asignado'],
+    [r=>{const u=lnUsuario(r); return u?u.correo||'':'';},'Correo'],
     ['celular','Celular'],['modelo','Modelo'],['precioActual','Precio actual'],
     ['fechaContrato','Fecha contrato'],[r=>lnAccion(r),'Acción'],['comentarios','Comentarios']], 'Líneas');
   const f = new Date().toISOString().slice(0,10);
