@@ -3167,7 +3167,11 @@ async function init(){
     const eqDePersona = PX ? new Set(PX.P.filter((p) => !p.area).flatMap((p) => p.eq)).size : 0;
     const K = [['Equipos activos', eq.length, PX ? `${eqDePersona} de personas · ${eq.length - eqDePersona} compartidos o servidores` : tipoTxt, 'equipos'],
       PX ? ['Personas con equipo', pc('coneq'), `${pc('monitor')} con agente · aparte: ${pc('sinequipo')} solo con correo, ${pc('area')} cuentas de área`, 'usuarios'] : ['Usuarios', us.length, `en ${plural(emps, 'empresa', 'empresas')}`, 'usuarios'],
-      ['Correos activos', corr, 'con licencia en Google' + (S.extra.correos ? ` · ${fmt.format(S.extra.correos)} de exempleados en historial` : ''), 'usuarios'],
+      // Correos activos = cuentas activas hoy en las consolas de Google (sin suspendidas, archivadas ni invitados). Sin historial ni solicitudes.
+      (() => { const C = S.extra.google; if (!C) return ['Correos activos', corr, 'con licencia en Google', 'usuarios'];
+        const act = (d) => (d.cuentas || []).filter((c) => !c.suspendida && !c.archivada).length;
+        const L = Object.entries(C).map(([k, d]) => [k, act(d)]).sort((a, b) => b[1] - a[1]);
+        return ['Correos activos', L.reduce((a, [, n]) => a + n, 0), L.map(([k, n]) => `${k} ${n}`).join(' · '), 'usuarios']; })(),
       ['Líneas celulares', ln.length, `${lnLib} libres para asignar`, 'lineas']];
     const luOk = typeof window.luAsignable === 'function' ? lu.filter(window.luAsignable) : lu, luDesc = lu.length - luOk.length;
     K.push(['Laptops libres', luOk.length, 'para asignar' + (luDesc ? ` · ${luDesc} para posible descarte` : ''), 'usadas']);
@@ -3274,6 +3278,7 @@ async function init(){
     const St = g('Storage'); if (!St || typeof St.get !== 'function') return;
     try { const ip = await St.get('ipads', null); if (Array.isArray(ip)) S.extra.ipads = ip.length; } catch (e) {}
     try { const co = await St.get('correos', null); if (Array.isArray(co)) { S.extra.lista = co; S.extra.correos = co.filter((c) => c.estado === 'Antigua').length; } } catch (e) {}
+    try { const g2 = await St.get('estado_2fa', null); if (g2 && g2.consolas) S.extra.google = g2.consolas; } catch (e) {} try { delete window.__ver.estado_2fa; } catch (e) {}
     if (document.getElementById('r360')) { hero(); empresas(); pendientes(); }
   }
 
