@@ -4787,3 +4787,30 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
 </script>
 </body>
 </html>
+
+<!-- ===== Semah IT · Boton a Monitor + titulo moderno (se puede quitar borrando este bloque) ===== -->
+<style id="semah-monitor-link-css">
+.masthead h1{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important;font-weight:800!important;letter-spacing:-.015em!important;font-feature-settings:"ss01"}
+.masthead .sub{font-family:Inter,system-ui,sans-serif!important;letter-spacing:0!important}
+.btn-monitor{display:inline-flex;align-items:center;gap:10px;background:var(--haus-orange,#F47920);color:#fff!important;text-decoration:none;font-weight:700;font-size:14px;padding:10px 15px;border-radius:10px;box-shadow:0 2px 8px rgba(244,121,32,.28);border:1px solid rgba(0,0,0,.05);margin-left:auto}
+.btn-monitor:hover{filter:brightness(.94)}
+.btn-monitor .txt{line-height:1.12;text-align:left}
+.btn-monitor small{display:block;font-weight:500;opacity:.9;font-size:11px;margin-top:1px}
+.btn-monitor .arrow{opacity:.85}
+@media(max-width:620px){.btn-monitor small{display:none}.btn-monitor{margin-left:0}}
+</style>
+<script id="semah-monitor-link">
+(() => {
+  function poner(){
+    const mh=document.querySelector('.masthead'); if(!mh) return false;
+    if(mh.querySelector('.btn-monitor')) return true;
+    const cont=mh.querySelector('div[style*="display:flex"]')||mh;
+    const a=document.createElement('a');
+    a.className='btn-monitor'; a.href='https://monitor.semah.com'; a.target='_blank'; a.rel='noopener';
+    a.innerHTML='<span style="display:inline-flex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8M12 17v4"></path><path d="M6 13l3-3 2 2 4-4" stroke="#FCE3CF"></path></svg></span><span class="txt">Monitor Semah<small>Estado de equipos en vivo</small></span><span class="arrow">↗</span>';
+    cont.appendChild(a); return true;
+  }
+  let n=0;const iv=setInterval(()=>{ if(poner()||++n>40) clearInterval(iv); },300);
+  if(document.readyState!=='loading') poner(); else addEventListener('DOMContentLoaded',poner);
+})();
+</script>
