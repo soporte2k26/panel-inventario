@@ -4814,3 +4814,52 @@ tr.pf-det>td{background:#fbf8f1!important;padding:0!important}
   if(document.readyState!=='loading') poner(); else addEventListener('DOMContentLoaded',poner);
 })();
 </script>
+
+<!-- ===== Semah IT · Restablecer una laptop de "Laptops libres" a Equipos activos (se puede quitar borrando este bloque) ===== -->
+<style id="semah-restaurar-css">#luTbody .btn-rest{box-shadow:none}</style>
+<script id="semah-restaurar">
+(() => {
+  const g = (n) => { try { return eval(n); } catch (e) { return undefined; } };
+  const norm = (s) => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+  const nomU = (u) => ((u.nombre||'')+' '+(u.apellido||'')).replace(/\s+/g,' ').trim();
+  const hoy = () => new Date().toLocaleDateString('es-PA',{day:'2-digit',month:'short',year:'numeric'});
+
+  window.restablecerLu = async function(id){
+    const usadas = g('usadas')||[], us = g('usuarios')||[];
+    const x = usadas.find(y=>y.id===id); if(!x) return;
+    const u = us.find(p=> norm(nomU(p))===norm(x.ultimoUsuario));
+    if(!confirm('¿Devolver "'+(x.equipo||'la laptop')+'" ('+(x.serie||'sin serie')+') a Equipos activos'+(x.ultimoUsuario?' con '+x.ultimoUsuario:'')+'?'+(x.ultimoUsuario&&!u?'\n\nOjo: "'+x.ultimoUsuario+'" no está en Usuarios; quedará a su nombre sin enlace.':''))) return;
+    const host = (String(x.notas||'').match(/Windows:\s*([^.\u00b7\n]+)/)||[])[1];
+    const uidf = g('uid');
+    const nuevo = x._orig ? Object.assign({}, x._orig, {estado:'Asignado'}) : {
+      id: uidf ? uidf('eq') : 'eq'+Date.now().toString(36),
+      tipo: x.tipo||'Laptop', serie: x.serie||'', equipo: x.equipo||'', fabricante: x.fabricante||'',
+      procesador: x.procesador||'', ram: x.ram||'', disco: x.disco||'', empresa: (u&&u.empresa)||x.empresa||'',
+      usuario: x.ultimoUsuario||'', usuarioId: u?u.id:'', hostname: host?host.trim():'', estado:'Asignado', origen:'Activos',
+      notas: 'Restablecida de Laptops libres el '+hoy()
+    };
+    const nuevosEq = [...(g('equipo')||[]), nuevo], nuevasLu = usadas.filter(y=>y.id!==id);
+    eval('equipo = nuevosEq'); eval('usadas = nuevasLu');
+    const S = g('Storage'); const ok = (await S.set('equipos', nuevosEq)) && (await S.set('laptops_usadas', nuevasLu));
+    try{ g('refreshEqUI')(); }catch(e){} try{ g('refreshLuUI')(); }catch(e){}
+    try{ g('registrarAcceso')('Restablecer equipo', (nuevo.serie||nuevo.equipo)+' \u2192 '+(nuevo.usuario||'sin usuario')); }catch(e){}
+    const t = g('toast'); if(ok && t) t('Devuelta a Equipos activos \u2713');
+  };
+
+  function inyectar(){
+    const tb = document.getElementById('luTbody'); if(!tb) return;
+    tb.querySelectorAll('tr').forEach(tr=>{
+      const acc = tr.querySelector('.row-actions'); if(!acc || acc.querySelector('.btn-rest')) return;
+      const ed = [...acc.querySelectorAll('button')].find(b=>/editLu\(/.test(b.getAttribute('onclick')||''));
+      const id = ed ? (ed.getAttribute('onclick').match(/editLu\('([^']+)'\)/)||[])[1] : null; if(!id) return;
+      const x = (g('usadas')||[]).find(y=>y.id===id); if(!x || !x.ultimoUsuario) return;
+      const b = document.createElement('button'); b.type='button'; b.className='secondary btn-rest'; b.textContent='\u21a9 Restablecer';
+      b.title='Devolver a Equipos activos con '+x.ultimoUsuario; b.onclick=()=>window.restablecerLu(id);
+      acc.insertBefore(b, ed);
+    });
+  }
+  const wrap = () => { const f = window.renderLuTable; if(typeof f==='function' && !f.__rest){ const n=function(){ const r=f.apply(this,arguments); try{inyectar()}catch(e){} return r; }; n.__rest=true; window.renderLuTable=n; } };
+  let k=0; const iv=setInterval(()=>{ wrap(); inyectar(); if(++k>40) clearInterval(iv); }, 400);
+  if(document.readyState!=='loading') wrap(); else addEventListener('DOMContentLoaded', wrap);
+})();
+</script>
