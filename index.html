@@ -888,6 +888,42 @@ document.querySelectorAll('.tab').forEach(tab=>{
 const ROLES_LIMITADOS = { 'mmora@semah.com': 'lineas' };
 /* Correos exentos de verificación en 2 pasos (MFA) */
 const EXENTOS_MFA = new Set(['mmora@semah.com']);
+
+/* ---------- Aviso en vivo + registro: quién edita las líneas ---------- */
+let __canalLineas = null;
+function iniciarAvisosLineas(){
+  try{
+    if(__canalLineas || !window.__sb) return;
+    __canalLineas = window.__sb.channel('nexoit-lineas', { config:{ broadcast:{ self:false } } });
+    __canalLineas.on('broadcast', { event:'edit' }, ({payload})=>{
+      try{
+        const yo = (window.__emailActual||'').toLowerCase();
+        if(!payload || (payload.email||'').toLowerCase()===yo) return;
+        mostrarAvisoLineas(payload.email, payload.accion, payload.detalle);
+      }catch(e){}
+    }).subscribe();
+  }catch(e){}
+}
+function avisarLineas(accion, detalle){
+  try{ registrarAcceso('Líneas: '+accion, detalle||null); }catch(e){}
+  try{
+    if(__canalLineas) __canalLineas.send({ type:'broadcast', event:'edit', payload:{ email: window.__emailActual||'', accion, detalle: detalle||'', t: Date.now() } });
+  }catch(e){}
+}
+function mostrarAvisoLineas(email, accion, detalle){
+  let b = document.getElementById('avisoLineas');
+  if(!b){
+    b = document.createElement('div');
+    b.id = 'avisoLineas';
+    b.style.cssText = 'position:fixed;top:14px;right:14px;z-index:99999;max-width:340px;background:#2b2b2b;color:#fff;border-left:4px solid #F47B30;border-radius:10px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font:500 13px/1.4 Inter,system-ui,sans-serif;transition:opacity .4s;';
+    document.body.appendChild(b);
+  }
+  const nombre = (email||'Alguien').split('@')[0];
+  b.innerHTML = '👤 <b>'+nombre+'</b> '+(accion||'editó líneas')+(detalle?(' · '+detalle):'');
+  b.style.opacity = '1';
+  clearTimeout(b.__t);
+  b.__t = setTimeout(()=>{ b.style.opacity='0'; }, 8000);
+}
 window.__soloLineas = false;
 function aplicarRolLimitado(){
   const email = (window.__emailActual||'').toLowerCase();
@@ -1017,11 +1053,13 @@ window.delLn = async function(id){
   if(!confirm(`¿Eliminar la línea ${l.linea}? Si solo se va a cancelar, mejor cambia la acción a "Cancelar".`)) return;
   lineas = lineas.filter(x=>x.id!==id);
   const ok = await Storage.set('lineas', lineas);
+  if(ok) avisarLineas('eliminó la línea', l.linea||'');
   refreshLnUI(); if(ok) toast('Línea eliminada');
 }
 
 function openLnModal(existing){
   const isEdit = !!existing;
+  if(isEdit && existing){ try{ avisarLineas('abrió para editar la línea', existing.linea||existing.servicio||''); }catch(e){} }
   const l = existing || {id:uid('ln'), linea:'', cuenta:'', grupo:document.getElementById('lnGrupoFilter').value, servicio:'', usuarioId:'', celular:'SI', modelo:'', precioActual:'', fechaContrato:'', accion:'Activa', comentarios:''};
   const grupos = [...new Set(lineas.map(x=>x.grupo).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
   const cuentas = [...new Set(lineas.map(x=>x.cuenta).filter(Boolean))];
@@ -1092,6 +1130,7 @@ window.saveLn = async function(id, isEdit){
     if(typeof lnDirecta==='function' && lnDirecta(previo)) nv.asignadoA = v('n_asignado');
     lineas = lineas.map(x=>x.id===id ? nv : x);
     const ok = await Storage.set('lineas', lineas);
+    if(ok) avisarLineas('corrigió la línea', nv.linea||nv.servicio||'');
     closeModal(true); refreshLnUI(); if(ok) toast('Cambios guardados ✓');
     return;
   }
@@ -1133,6 +1172,7 @@ window.saveLn = async function(id, isEdit){
   lineas = lineas.filter((x,i,arr)=>arr.findIndex(y=>y.id===x.id)===i);
   if(usCreado){ await Storage.set('usuarios', usuarios); await Storage.set('equipos', equipo); if(typeof refreshUserUI==='function') refreshUserUI(); if(typeof refreshEqUI==='function') refreshEqUI(); }
   const ok = await Storage.set('lineas', lineas);
+  if(ok) avisarLineas(isEdit?'editó la línea':'agregó la línea', linea||'');
   closeModal(true); refreshLnUI(); if(ok) toast(isEdit?'Cambios guardados ✓':'Línea agregada ✓');
 }
 
@@ -2799,6 +2839,7 @@ async function init(){
   if(readOnly){ setSync('off'); toast('⚠ No hay conexión con la base de datos: los cambios no se guardarán'); }
   else setSync('ok','● Conectado a la nube');
   aplicarRolLimitado();
+  iniciarAvisosLineas();
 }
 </script>
 <!-- ===== Semah IT · capa de movimiento y presentación v3 (se puede quitar borrando este bloque) ===== -->
