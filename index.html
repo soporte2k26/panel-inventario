@@ -358,6 +358,7 @@
         <select id="lnMapeoFilter" aria-label="Enlace con usuario"><option value="">Con y sin usuario</option><option value="pend">Por revisar (sin usuario o nombre distinto)</option><option value="ok">Enlazadas a un usuario</option><option value="libre">Libres para asignar</option></select>
         <input type="text" id="lnSearch" placeholder="Buscar por número, persona o modelo…">
         <button id="btnAddLn">+ Nueva línea</button>
+        <button id="btnExportLn" class="secondary" title="Descargar a Excel las líneas mostradas">⬇ Excel</button>
       </div>
       <div class="table-scroll">
         <table>
@@ -1184,6 +1185,43 @@ document.getElementById('lnGrupoFilter').onchange = ()=>{ renderLnStats(); rende
 document.getElementById('lnMapeoFilter').onchange = renderLnTable;
 document.getElementById('lnSearch').oninput = renderLnTable;
 document.getElementById('btnAddLn').onclick = ()=>openLnModal(null);
+function lineasVisibles(){
+  const grupoF = document.getElementById('lnGrupoFilter').value;
+  const mapeoF = document.getElementById('lnMapeoFilter').value;
+  const q = sinAcentos(document.getElementById('lnSearch').value.trim());
+  return lineas.filter(l=>{
+    if(grupoF && l.grupo!==grupoF) return false;
+    if(mapeoF==='pend' && !lnPendiente(l)) return false;
+    if(mapeoF==='libre' && !lnLibre(l)) return false;
+    if(mapeoF==='ok' && lnPendiente(l)) return false;
+    if(q){ const u=lnUsuario(l); const txt=[l.linea,l.servicio,l.asignadoA,l.area,l.grupo,l.modelo,l.comentarios,lnNombre(u),u&&u.correo]; if(!txt.some(v=>sinAcentos(v).includes(q))) return false; }
+    return true;
+  }).sort((a,b)=> String(a.grupo).localeCompare(String(b.grupo),'es') || String(a.linea).localeCompare(String(b.linea)));
+}
+window.exportarLineasExcel = function(){
+  if(typeof XLSX==='undefined'){ alert('No se pudo cargar el generador de Excel. Revisa tu conexión y recarga.'); return; }
+  const rows = lineasVisibles();
+  if(!rows.length){ alert('No hay líneas para descargar con el filtro o la búsqueda actual.'); return; }
+  const nombre  = r => lnNombre(lnUsuario(r)) || r.asignadoA || r.servicio || '';
+  const empresa = r => { const u=lnUsuario(r); return (u && u.empresa) || r.empresa || ''; };
+  const data = rows.map(r=>({
+    'Nombre': nombre(r),
+    'Cuenta': r.cuenta || '',
+    'Empresa': empresa(r),
+    'Línea': r.linea || '',
+    'Costo unitario (USD/mes)': (r.precioActual===undefined||r.precioActual===null||r.precioActual==='') ? '' : Number(r.precioActual)
+  }));
+  const header = ['Nombre','Cuenta','Empresa','Línea','Costo unitario (USD/mes)'];
+  const ws = XLSX.utils.json_to_sheet(data, {header});
+  ws['!cols'] = [{wch:28},{wch:16},{wch:22},{wch:16},{wch:22}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Líneas');
+  const f = new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb, `Lineas_NexoIT_${f}.xlsx`);
+  try{ avisarLineas('descargó Excel de líneas', rows.length+' líneas'); }catch(e){}
+  toast('Excel descargado ✓');
+};
+{ const b = document.getElementById('btnExportLn'); if(b) b.onclick = exportarLineasExcel; }
 
 /* ---------- LAPTOPS DISPONIBLES ---------- */
 let usadas = [];
