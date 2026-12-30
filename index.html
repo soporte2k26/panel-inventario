@@ -886,6 +886,8 @@ document.querySelectorAll('.tab').forEach(tab=>{
 
 /* ---------- Rol limitado: solo pestaña Líneas, editar solo nombre y precio ---------- */
 const ROLES_LIMITADOS = { 'mmora@semah.com': 'lineas' };
+/* Correos exentos de verificación en 2 pasos (MFA) */
+const EXENTOS_MFA = new Set(['mmora@semah.com']);
 window.__soloLineas = false;
 function aplicarRolLimitado(){
   const email = (window.__emailActual||'').toLowerCase();
@@ -2737,7 +2739,8 @@ window.verAccesos = async ()=>{
 async function entrar(session){
   if(window.__dentro || window.__enMfa) return;
   window.__enMfa = true;                       // evita dos pantallas de verificación a la vez
-  if(!(await asegurarMFA(session))) return;
+  const _emailMfa = (session.user.email||'').toLowerCase();
+  if(!EXENTOS_MFA.has(_emailMfa)){ if(!(await asegurarMFA(session))) return; }
   if(window.__cambiarClave){ window.__cambiarClave = false; await pedirClaveNueva(); }
   window.__enMfa = false;
   if(window.__dentro) return; window.__dentro = true;
