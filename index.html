@@ -884,6 +884,19 @@ document.querySelectorAll('.tab').forEach(tab=>{
   });
 });
 
+/* ---------- Rol limitado: solo pestaña Líneas, editar solo nombre y precio ---------- */
+const ROLES_LIMITADOS = { 'mmora@semah.com': 'lineas' };
+window.__soloLineas = false;
+function aplicarRolLimitado(){
+  const email = (window.__emailActual||'').toLowerCase();
+  if(ROLES_LIMITADOS[email] !== 'lineas') return;
+  window.__soloLineas = true;
+  document.querySelectorAll('.tab').forEach(t=>{ if(t.dataset.view!=='lineas') t.style.display='none'; });
+  const tL = document.querySelector('.tab[data-view="lineas"]'); if(tL) tL.click();
+  ['btnAddLn','btnAccesos'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.display='none'; });
+  if(typeof refreshLnUI==='function') refreshLnUI();
+}
+
 /* ---------- LÍNEAS CELULARES ----------
    Cada línea se enlaza a un usuario por su ID. La base de datos mantiene el enlace:
    si cambias el nombre en Usuarios o reasignas un equipo, la línea y el equipo se actualizan solos.
@@ -989,8 +1002,8 @@ function renderLnTable(){
       <td style="white-space:nowrap;">${lnMoney(l.precioActual)}</td>
       <td style="font-size:12px;">${esc(lnAccion(l))}${l.comentarios?`<div class="ln-sub">${esc(l.comentarios)}</div>`:''}</td>
       <td class="row-actions">
-        <button class="secondary" onclick="editLn('${esc(l.id)}')">Editar</button>
-        <button class="danger" onclick="delLn('${esc(l.id)}')">Eliminar</button>
+        <button class="secondary" onclick="editLn('${esc(l.id)}')">${window.__soloLineas?'Corregir':'Editar'}</button>
+        ${window.__soloLineas?'':`<button class="danger" onclick="delLn('${esc(l.id)}')">Eliminar</button>`}
       </td>
     </tr>`;
   }).join('');
@@ -1057,12 +1070,29 @@ function openLnModal(existing){
     else pista.style.display = 'none';
   };
   sel.addEventListener('change', pintar); pintar();
+  if(window.__soloLineas){
+    const h3 = document.querySelector('#modalBox h3'); if(h3) h3.textContent = 'Corregir nombre o precio';
+    const permitido = new Set(['n_servicio','n_asignado','n_precio']);
+    document.querySelectorAll('#modalBox input, #modalBox select, #modalBox textarea').forEach(el=>{
+      if(!permitido.has(el.id)){ el.disabled = true; el.style.opacity = '.55'; el.style.cursor = 'not-allowed'; }
+    });
+  }
 }
 
 window.saveLn = async function(id, isEdit){
   const v = k => document.getElementById(k).value.trim();
   const num = k => v(k)==='' ? null : Math.round(Number(v(k))*100)/100;
   const previo = lineas.find(x=>x.id===id) || {};
+  /* Rol limitado: solo puede corregir nombre (servicio / asignado) y precio */
+  if(window.__soloLineas){
+    if(!previo.id){ alert('No encontré la línea.'); return; }
+    const nv = { ...previo, servicio: v('n_servicio'), precioActual: num('n_precio') };
+    if(typeof lnDirecta==='function' && lnDirecta(previo)) nv.asignadoA = v('n_asignado');
+    lineas = lineas.map(x=>x.id===id ? nv : x);
+    const ok = await Storage.set('lineas', lineas);
+    closeModal(true); refreshLnUI(); if(ok) toast('Cambios guardados ✓');
+    return;
+  }
   const linea = v('n_linea').replace(/[\s-]/g,'');
   if(!linea){ alert('Escribe el número de línea.'); return; }
   if(lineas.some(x=>x.id!==id && String(x.linea)===linea)){ alert('Esa línea ya existe en la lista.'); return; }
@@ -2722,6 +2752,7 @@ async function entrar(session){
   document.getElementById('masterGate').style.display = 'none';
   document.getElementById('mainWrap').style.display = '';
   document.getElementById('userEmail').textContent = session.user.email;
+  window.__emailActual = (session.user.email||'').toLowerCase();
   ultimaActividad = Date.now();
   registrarAcceso('Inicio de sesión');
   init();
@@ -2764,6 +2795,7 @@ async function init(){
   if(!window.__revFirmas){ window.__revFirmas = setInterval(()=>revisarFirmas(true), 10*60*1000); setTimeout(()=>revisarFirmas(true), 2500); }
   if(readOnly){ setSync('off'); toast('⚠ No hay conexión con la base de datos: los cambios no se guardarán'); }
   else setSync('ok','● Conectado a la nube');
+  aplicarRolLimitado();
 }
 </script>
 <!-- ===== Semah IT · capa de movimiento y presentación v3 (se puede quitar borrando este bloque) ===== -->
